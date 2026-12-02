@@ -1403,3 +1403,153 @@
         font-size: .78rem;
     }
 }
+
+
+/* =========================================================
+   REGISTRATION STATUS CHECKER: ARRIVAL ANIMATION
+   After registration, "Check Registration Status" opens this page and
+   the real card (same element, same place in the layout):
+     1. pops up at the centre of the screen (scale + fade, gentle float)
+     2. holds for a moment
+     3. glides to its normal position
+     4. settles and returns to its normal look
+   home.html sets --pop-x / --pop-y (offset from the card's real position
+   to the screen centre) and toggles .is-arriving / .is-highlighting.
+   Nothing is left behind once the animation ends.
+   ========================================================= */
+
+#registration-status {
+    scroll-margin-top: 96px;
+}
+
+/* Soft dim behind the card while it is centred; fades out as it moves */
+.status-spotlight {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+
+    background: rgba(15, 32, 55, 0.28);
+
+    opacity: 0;
+    pointer-events: none;
+
+    transition: opacity 0.45s ease;
+}
+
+.status-spotlight.is-active {
+    opacity: 1;
+}
+
+/* Card is hidden (space kept) while the page scrolls, so it never
+   flashes in its normal spot before the pop-up starts. */
+.registration-status-card.is-arriving {
+    opacity: 0 !important;
+    transition: none !important;
+}
+
+.registration-status-card.is-highlighting {
+    position: relative;
+    z-index: 1050;
+    will-change: transform, opacity;
+
+    animation: statusCardArrive 2.8s linear;
+}
+
+@keyframes statusCardArrive {
+
+    /* 1. Pop-up entrance: scale up + fade in at the screen centre */
+    0% {
+        opacity: 0;
+        transform:
+            translate(var(--pop-x, 0px), calc(var(--pop-y, 0px) + 14px))
+            scale(0.93);
+        background-color: #ffffff;
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0),
+            0 6px 16px rgba(15, 32, 55, 0.08);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 2. Centre emphasis: thin accent border, soft lifted shadow */
+    14% {
+        opacity: 1;
+        transform:
+            translate(var(--pop-x, 0px), var(--pop-y, 0px))
+            scale(1.03);
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0.55),
+            0 20px 44px rgba(15, 32, 55, 0.18);
+        animation-timing-function: ease-in-out;
+    }
+
+    /* subtle float while held */
+    27% {
+        opacity: 1;
+        transform:
+            translate(var(--pop-x, 0px), calc(var(--pop-y, 0px) - 6px))
+            scale(1.03);
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0.55),
+            0 26px 52px rgba(15, 32, 55, 0.16);
+        animation-timing-function: ease-in-out;
+    }
+
+    40% {
+        opacity: 1;
+        transform:
+            translate(var(--pop-x, 0px), var(--pop-y, 0px))
+            scale(1.03);
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0.55),
+            0 20px 44px rgba(15, 32, 55, 0.18);
+        animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1);
+    }
+
+    /* 3. Slide into its place in the layout */
+    76% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0.4),
+            0 8px 25px rgba(15, 32, 55, 0.12);
+        animation-timing-function: ease-out;
+    }
+
+    /* 4. Settle: border fades, card is back to normal */
+    100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+        background-color: #ffffff;
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0),
+            0 8px 25px rgba(15, 32, 55, 0.12);
+    }
+}
+
+/* Reduced motion: no movement, only a short border fade in place */
+@keyframes statusCardHighlight {
+    0%,
+    100% {
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0),
+            0 8px 25px rgba(15, 32, 55, 0.12);
+    }
+
+    25%,
+    60% {
+        box-shadow:
+            0 0 0 1px rgba(63, 146, 255, 0.55),
+            0 10px 28px rgba(15, 32, 55, 0.16);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .registration-status-card.is-highlighting {
+        z-index: auto;
+        animation: statusCardHighlight 1.6s ease-in-out;
+    }
+
+    .status-spotlight {
+        display: none;
+    }
+}

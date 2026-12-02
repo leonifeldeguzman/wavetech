@@ -672,4 +672,137 @@ if (document.readyState === "loading") {
 }
 </script>
 
+<div class="status-spotlight" id="statusSpotlight" aria-hidden="true"></div>
+
+<script>
+/* Arrival animation for the Registration Status Checker card.
+   Runs only when the page is opened with ?highlight=status (the
+   "Check Registration Status" button), or when that link is clicked
+   while already on this page. The card pops up at the centre of the
+   screen, then slides to its place. This only sets CSS variables and
+   toggles classes; the form, validation and lookup code are untouched. */
+(function () {
+    const card = document.getElementById("registration-status");
+    const spotlight = document.getElementById("statusSpotlight");
+    if (!card) return;
+
+    const reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let running = false;
+    let spotlightTimer = null;
+
+    function endAnimation() {
+        card.classList.remove("is-arriving");
+        card.classList.remove("is-highlighting");
+        card.style.removeProperty("--pop-x");
+        card.style.removeProperty("--pop-y");
+        card.removeEventListener("animationend", onAnimationEnd);
+        if (spotlight) spotlight.classList.remove("is-active");
+        clearTimeout(spotlightTimer);
+        running = false;
+    }
+
+    function onAnimationEnd(event) {
+        if (event.target === card && event.animationName.indexOf("statusCard") === 0) {
+            endAnimation();
+        }
+    }
+
+    function startAnimation() {
+        if (!reduceMotion) {
+            /* Distance from the card's real position to the screen centre */
+            const rect = card.getBoundingClientRect();
+            const dx = window.innerWidth / 2 - (rect.left + rect.width / 2);
+            const dy = window.innerHeight / 2 - (rect.top + rect.height / 2);
+            card.style.setProperty("--pop-x", Math.round(dx) + "px");
+            card.style.setProperty("--pop-y", Math.round(dy) + "px");
+
+            if (spotlight) {
+                spotlight.classList.add("is-active");
+                /* Dim fades out as the card starts sliding into place */
+                spotlightTimer = setTimeout(function () {
+                    spotlight.classList.remove("is-active");
+                }, 1000);
+            }
+        }
+
+        /* Same frame: stop hiding the card and start the animation (it
+           begins at opacity 0, so there is no flash). */
+        card.classList.add("is-highlighting");
+        card.classList.remove("is-arriving");
+        card.addEventListener("animationend", onAnimationEnd);
+        /* Safety net in case animationend never fires */
+        setTimeout(endAnimation, 3800);
+    }
+
+    /* Wait until smooth scrolling has stopped before starting */
+    function afterScroll(callback) {
+        let lastTop = null, steady = 0, frames = 0;
+        (function check() {
+            const top = card.getBoundingClientRect().top;
+            steady = (top === lastTop) ? steady + 1 : 0;
+            lastTop = top;
+            if (steady >= 6 || ++frames > 90) { callback(); return; }
+            requestAnimationFrame(check);
+        })();
+    }
+
+    function guideToCard() {
+        if (running) return;              /* ignore repeated triggers */
+        running = true;
+        card.scrollIntoView({
+            behavior: reduceMotion ? "auto" : "smooth",
+            block: "start"
+        });
+        afterScroll(startAnimation);
+    }
+
+    /* 1. Arriving from another page: either the link carries
+       ?highlight=status, or the visitor came straight from the
+       registration page (their "Check Status" button), whatever
+       that button's link looks like. */
+    function cameFromRegisterPage() {
+        try {
+            if (!document.referrer) return false;
+            const ref = new URL(document.referrer);
+            return ref.origin === window.location.origin &&
+                /^\/passenger\/register\/?$/.test(ref.pathname);
+        } catch (e) { return false; }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("highlight") === "status" || cameFromRegisterPage()) {
+        params.delete("highlight");
+        const qs = params.toString();
+        if (window.history && history.replaceState) {
+            history.replaceState(
+                null, "",
+                window.location.pathname + (qs ? "?" + qs : "") + "#registration-status"
+            );
+        }
+        /* Hide the card right away (space is kept) so it does not show in
+           its normal spot while the page scrolls; always restored below. */
+        if (!reduceMotion) {
+            card.classList.add("is-arriving");
+            setTimeout(function () { card.classList.remove("is-arriving"); }, 7000);
+        }
+        const go = function () { setTimeout(guideToCard, 150); };
+        if (document.readyState === "complete") go();
+        else window.addEventListener("load", go);
+    }
+
+    /* 2. Clicking the same link while already on the home page */
+    document.addEventListener("click", function (event) {
+        const link = event.target.closest && event.target.closest("a[href*='highlight=status']");
+        if (!link) return;
+        const url = new URL(link.href, window.location.href);
+        if (url.pathname !== window.location.pathname) return;
+        event.preventDefault();
+        if (running) return;
+        if (!reduceMotion) card.classList.add("is-arriving");
+        guideToCard();
+    });
+})();
+</script>
+
 {% endblock %}
