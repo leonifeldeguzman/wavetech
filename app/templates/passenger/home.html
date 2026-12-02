@@ -770,16 +770,46 @@ if (document.readyState === "loading") {
         } catch (e) { return false; }
     }
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("highlight") === "status" || cameFromRegisterPage()) {
+    /* "navigate" = a real visit (link click); "reload" and "back_forward"
+       are not. The referrer survives a reload, so without this check the
+       animation would replay every time the page is refreshed. */
+    function navigationType() {
+        try {
+            const nav = performance.getEntriesByType("navigation")[0];
+            if (nav && nav.type) return nav.type;
+            if (performance.navigation) {
+                return performance.navigation.type === 1 ? "reload"
+                     : performance.navigation.type === 2 ? "back_forward"
+                     : "navigate";
+            }
+        } catch (e) { /* fall through */ }
+        return "navigate";
+    }
+
+    /* Back to the plain page address: no ?highlight and no #registration-status */
+    function cleanUrl() {
         params.delete("highlight");
         const qs = params.toString();
         if (window.history && history.replaceState) {
             history.replaceState(
                 null, "",
-                window.location.pathname + (qs ? "?" + qs : "") + "#registration-status"
+                window.location.pathname + (qs ? "?" + qs : "")
             );
         }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const isFreshVisit = navigationType() === "navigate";
+
+    if (!isFreshVisit) {
+        /* Refresh / back / forward: no animation, and drop the leftover
+           #registration-status so the address is just /passenger/ */
+        if (window.location.hash === "#registration-status" || params.has("highlight")) {
+            cleanUrl();
+        }
+    } else if (params.get("highlight") === "status" || cameFromRegisterPage()) {
+        /* Clean the address now, so a refresh lands on /passenger/ */
+        cleanUrl();
         /* Hide the card right away (space is kept) so it does not show in
            its normal spot while the page scrolls; always restored below. */
         if (!reduceMotion) {
