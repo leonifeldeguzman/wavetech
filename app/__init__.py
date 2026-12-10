@@ -21,6 +21,9 @@ def _should_start_announcement_scheduler(app) -> bool:
       actual serving child process has WERKZEUG_RUN_MAIN=true — starting
       the scheduler in both would be a second, conflicting instance.
     """
+
+    if os.environ.get("DISABLE_SCHEDULERS") == "true":
+        return False
     if app.config.get("TESTING"):
         return False
     if app.debug and os.environ.get("WERKZEUG_RUN_MAIN") != "true":
