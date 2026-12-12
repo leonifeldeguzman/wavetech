@@ -34,7 +34,8 @@ is enough for WaveTech's current single-process deployment.
 
 
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, time as dt_time, timedelta, timezone
+from app.utils.ph_clock import ph_today
 
 from flask import current_app
 from sqlalchemy import update
@@ -317,12 +318,16 @@ SMS_MAX_LEN = 300
 
 
 def _get_broadcast_numbers() -> list[str]:
+    today_start = datetime.combine(ph_today(), dt_time.min)
+    today_end = today_start + timedelta(days=1)
     rows = (
         db.session.query(PendingRegistration.contact_number)
         .join(Trip, PendingRegistration.trip_id == Trip.id)
         .filter(
             PendingRegistration.status == "approved",
             Trip.status.in_(BROADCAST_TRIP_STATUSES),
+            Trip.departure_time >= today_start,
+            Trip.departure_time < today_end,
             PendingRegistration.contact_number.isnot(None),
         )
         .distinct()
