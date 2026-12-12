@@ -37,6 +37,7 @@ from app.services.windy_service import WindyServiceError
 from app.utils.ph_clock import PH_OFFSET, ph_today
 from app.utils.timezone import to_naive_utc
 from datetime import datetime, timedelta, timezone
+import os
 
 STATUS_LIVE = "live"
 STATUS_CACHED = "cached"
@@ -199,6 +200,17 @@ def get_station_weather() -> dict:
 
     batch = _latest_station_batch()
     covered = {r.station_id for r in batch}
+    # On Render, GitHub Actions does the fetching; only read what it saved.
+    if os.environ.get("WEATHER_READ_ONLY") == "true":
+        if not batch:
+            return {"status": STATUS_UNAVAILABLE, "stations": _pair(stations, []),
+                    "message": "Weather data is unavailable. Manual verification is required."}
+        age = datetime.now(timezone.utc).replace(tzinfo=None) - batch[0].retrieved_at
+        if (all(s.id in covered for s in stations)
+                and timedelta(0) <= age < timedelta(hours=2)):
+            return {"status": STATUS_LIVE, "stations": _pair(stations, batch), "message": None}
+        return {"status": STATUS_CACHED, "stations": _pair(stations, batch),
+                "message": "No recent scheduled weather update."}
     if batch and all(s.id in covered for s in stations) and _is_fresh(batch[0].retrieved_at):
         return {"status": STATUS_LIVE, "stations": _pair(stations, batch), "message": None}
 
