@@ -26,6 +26,11 @@
 }
 
 .passenger-home {
+    /* One shared left/right edge for the hero text, the environment
+       card and the overview cards */
+    --home-max: 1120px;
+    --home-gutter: 20px;
+
     min-height: 100vh;
     background: #f5f6f8;
     color: #111111;
@@ -76,10 +81,10 @@
     z-index: 2;
 
     width: 100%;
-    max-width: 1240px;
+    max-width: calc(var(--home-max) + 2 * var(--home-gutter));
 
     margin: 0 auto;
-    padding: 68px 40px 105px;
+    padding: 68px var(--home-gutter) 105px;
 }
 
 .home-hero-content h1 {
@@ -159,7 +164,8 @@
 
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    max-width: 1120px;
+    width: calc(100% - 2 * var(--home-gutter));
+    max-width: var(--home-max);
 
     margin: -50px auto 0;
 
@@ -244,12 +250,12 @@
 
 .home-content {
     width: 100%;
-    max-width: 1120px;
+    max-width: calc(var(--home-max) + 2 * var(--home-gutter));
 
     margin: 66px auto 0;
 
     /* Space between the Announcements card and the footer */
-    padding: 0 20px 64px;
+    padding: 0 var(--home-gutter) 64px;
 }
 
 .home-overview-grid {
@@ -998,12 +1004,16 @@
 
 @media (max-width: 767.98px) {
 
+    .passenger-home {
+        --home-gutter: 15px;
+    }
+
     .home-hero {
         min-height: 460px;
     }
 
     .home-hero-content {
-        padding: 55px 25px 100px;
+        padding: 55px var(--home-gutter) 100px;
     }
 
     .home-hero-content h1 {
@@ -1023,7 +1033,7 @@
     .home-environment-card {
         grid-template-columns: 1fr;
 
-        width: calc(100% - 30px);
+        width: calc(100% - 2 * var(--home-gutter));
 
         margin-top: -35px;
 
@@ -1043,7 +1053,7 @@
     .home-content {
         margin-top: 40px;
 
-        padding: 0 15px 44px;
+        padding: 0 var(--home-gutter) 44px;
     }
 
     .home-overview-grid {
