@@ -180,6 +180,12 @@
     border-radius: 9px;
 
     overflow: hidden;
+
+    /* Contain Leaflet's internal z-indexes (400-1000) so the map
+       can't paint over the sticky "Jump to" nav. */
+    position: relative;
+    z-index: 0;
+    isolation: isolate;
 }
 
 
@@ -1329,7 +1335,7 @@ html { scroll-behavior: smooth; }
 .monitoring-jump {
     position: sticky;
     top: 0;
-    z-index: 20;
+    z-index: 1100;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
