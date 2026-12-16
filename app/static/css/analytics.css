@@ -66,8 +66,8 @@
 }
 
 .analytics-capacity-card .card-body {
-    padding-left: 48px;
-    padding-right: 48px;
+    padding-left: 38px;
+    padding-right: 38px;
 }
 
 .analytics-trend-card {
@@ -355,24 +355,81 @@
 
 /* ---------- Row actions ---------- */
 
-.analytics-action-link,
-.analytics-export-link {
+/* Same look as the manifest-details buttons (.analytics-cancel-btn /
+   .analytics-export-btn) at a compact size to suit table rows:
+   View = outlined secondary, Export PDF = solid navy primary. */
+
+.analytics-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.analytics-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 84px;
+    height: 32px;
+    padding: 0 14px;
+
+    border: 1px solid #0f1b3c;
+    border-radius: 7px;
+
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
     text-decoration: none;
-    font-weight: 600;
+
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        transform 0.1s ease;
 }
 
-.analytics-action-link { color: #111827; }
-.analytics-export-link { color: #1769d1; }
-
-.analytics-action-link:hover,
-.analytics-export-link:hover {
-    text-decoration: none !important;
-    font-weight: 600;
+.analytics-row-btn:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 0.15rem rgba(15, 27, 60, 0.25);
 }
 
-.analytics-action-divider {
-    padding: 0 8px;
-    color: #555555;
+.analytics-row-btn:active {
+    transform: translateY(1px);
+}
+
+/* View - secondary / outlined */
+.analytics-row-btn-view {
+    background: #ffffff;
+    color: #111111;
+}
+
+.analytics-row-btn-view:hover {
+    background: #f5f6f8;
+    border-color: #0f1b3c;
+    color: #111111;
+}
+
+.analytics-row-btn-view:active {
+    background: #eef6ff;
+    border-color: #0f1b3c;
+    color: #111111;
+}
+
+/* Export PDF - primary */
+.analytics-row-btn-export {
+    background: #0f1b3c;
+    color: #ffffff;
+}
+
+.analytics-row-btn-export:hover,
+.analytics-row-btn-export:active {
+    background: #0b1530;
+    border-color: #0b1530;
+    color: #ffffff;
 }
 
 /* =========================================
@@ -635,7 +692,8 @@
     }
 
     .analytics-flow-card .card-body,
-    .analytics-capacity-card .card-body {
+    .analytics-capacity-card .card-body,
+    .analytics-trend-card .card-body {
         padding-left: 28px;
         padding-right: 28px;
     }
@@ -667,7 +725,8 @@
 
     /* Chart cards */
     .analytics-flow-card .card-body,
-    .analytics-capacity-card .card-body {
+    .analytics-capacity-card .card-body,
+    .analytics-trend-card .card-body {
         padding: 12px 18px 20px;
     }
 
@@ -733,6 +792,16 @@
     .analytics-cancel-btn,
     .analytics-export-btn {
         width: 100%;
+    }
+
+    /* Row actions: keep both buttons side by side, a touch tighter */
+    .analytics-row-actions {
+        gap: 6px;
+    }
+
+    .analytics-row-btn {
+        min-width: 72px;
+        padding: 0 10px;
     }
 }
 

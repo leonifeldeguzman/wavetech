@@ -87,6 +87,8 @@
   </div>
 </div>
 
+</div>
+
 
 <!-- Charts: side by side on large screens, stacked below -->
 <div class="row g-3 mb-4">
@@ -455,7 +457,7 @@
               <th>Boat Name</th>
               <th>Passengers / Capacity</th>
               <th>Status</th>
-              <th class="text-end">Actions</th>
+              <th>Actions</th>
             </tr>
           </thead>
 
@@ -479,23 +481,23 @@
                 </span>
               </td>
 
-              <td class="text-end">
-                <a
-                  href="{{ url_for(
-                    'analytics.index',
-                    view=r.trip_id,
-                    _anchor='manifest-details',
-                    **keep_args
-                  ) }}"
-                  class="analytics-action-link"
-                >View</a>
+              <td>
+                <div class="analytics-row-actions">
+                  <a
+                    href="{{ url_for(
+                      'analytics.index',
+                      view=r.trip_id,
+                      _anchor='manifest-details',
+                      **keep_args
+                    ) }}"
+                    class="btn analytics-row-btn analytics-row-btn-view"
+                  >View</a>
 
-                <span class="analytics-action-divider">|</span>
-
-                <a
-                  href="{{ url_for('analytics.export_manifest', trip_id=r.trip_id) }}"
-                  class="analytics-export-link"
-                >Export PDF</a>
+                  <a
+                    href="{{ url_for('analytics.export_manifest', trip_id=r.trip_id) }}"
+                    class="btn analytics-row-btn analytics-row-btn-export"
+                  >Export PDF</a>
+                </div>
               </td>
 
             </tr>
