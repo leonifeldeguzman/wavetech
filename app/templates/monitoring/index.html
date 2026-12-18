@@ -594,6 +594,9 @@
 
 
             <!-- LLDA -->
+                        <!-- WATER LEVEL SOURCE -->
+            {% set wl = water_level_card %}
+            {% set wl_today = wl.reading is not none and wl.is_today %}
             <div class="monitoring-source-item">
 
                 <div class="monitoring-source-icon">
@@ -603,27 +606,27 @@
                 <div class="monitoring-source-content">
 
                     <div class="monitoring-source-title">
-                        LLDA Water Level
+                        Water Level
                     </div>
 
                     <div class="monitoring-source-value">
-
-                        {% if llda_status == "live" %}
-                            Live
-                        {% elif llda_status == "cached" %}
-                            Cached Data
+                        {% if wl_today and wl.reading.source == "llda" %}
+                            LLDA Daily Average
+                        {% elif wl_today %}
+                            Manual Entry
+                        {% elif wl.reading %}
+                            Not Recorded Today
                         {% else %}
                             Unavailable
                         {% endif %}
-
                     </div>
 
                 </div>
 
                 <span class="monitoring-source-status
-                    {% if llda_status == 'live' %}
+                    {% if wl_today %}
                         source-live
-                    {% elif llda_status == 'cached' %}
+                    {% elif wl.reading %}
                         source-cached
                     {% else %}
                         source-unavailable
