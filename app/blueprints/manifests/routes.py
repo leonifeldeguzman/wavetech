@@ -31,6 +31,7 @@ from app.services import (
 from app.services.announcement_service import AnnouncementValidationError
 from app.utils.decorators import login_required
 from app.utils.ph_clock import ph_now, ph_today
+import re
 
 
 def _apply_search(query, term, *columns):
@@ -1145,7 +1146,12 @@ def add_walkins_bulk(trip_id):
                 f"Passenger {number}: {field.replace('_', ' ').capitalize()}: {message}"
             )
             continue
-
+        phone = re.sub(r"[\s-]", "", cleaned["contact_number"] or "")
+        if phone and not re.fullmatch(r"(\+?63|0)?9\d{9}", phone):
+            problems.append(
+                f"Passenger {number}: Enter a valid mobile number, e.g. 09171234567."
+            )
+            continue
         duplicate = manifest_service.find_duplicate_message(
             trip.id,
             cleaned["full_name"],

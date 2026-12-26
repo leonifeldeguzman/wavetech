@@ -45,7 +45,7 @@ def _client_with_role(app, role):
 def _edit_payload(**overrides):
     payload = {
         "full_name": "Juan Dela Cruz Updated",
-        "age": "31",
+        "age": "65",
         "address": "New Address",
         "contact_number": "09987654321",
         "passenger_type": "Senior",
@@ -74,7 +74,7 @@ def test_admin_can_edit_manifest_entry(app, make_boat, make_trip):
     with app.app_context():
         entry = db.session.get(ManifestEntry, entry_id)
         assert entry.full_name == "Juan Dela Cruz Updated"
-        assert entry.age == 31
+        assert entry.age == 65
         assert entry.address == "New Address"
         assert entry.contact_number == "09987654321"
         assert entry.passenger_type == "Senior"

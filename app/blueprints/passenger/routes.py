@@ -353,7 +353,13 @@ def validate_passenger_fields(payload):
         fields["passenger_type"] = (
             f"Must be one of: {', '.join(sorted(VALID_PASSENGER_TYPES))}."
         )
+    if "age" not in fields and "passenger_type" not in fields:
+        if passenger_type == "Senior" and age < 60:
+            fields["passenger_type"] = "Senior is for ages 60 and above."
+        elif passenger_type == "Child" and age > 12:
+            fields["passenger_type"] = "Child is for ages 12 and below."
 
+            
     cleaned = {
         "full_name": str(full_name).strip() if full_name else None,
         "age": age if not fields.get("age") else None,

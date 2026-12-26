@@ -1728,7 +1728,7 @@ select.dt-source {
 
             <label class="wk-field wk-contact">
                 <span>Contact number</span>
-                <input type="text" name="bulk_contact_number" class="form-control"
+                <input type="text" name="bulk_contact_number" class="form-control" maxlength="13"
                        inputmode="tel" placeholder="e.g. 09171234567"
                        autocomplete="off">
             </label>
@@ -1924,6 +1924,29 @@ select.dt-source {
             } else {
                 message = duplicateFor(card);
                 if (message) { name.classList.add("is-invalid"); }
+            }
+
+            if (!message) {
+                var type = field(card, "passenger_type");
+                if (type.value === "Senior" && Number(age.value) < 60) {
+                    message = "Senior is for ages 60 and above.";
+                } else if (type.value === "Child" && Number(age.value) > 12) {
+                    message = "Child is for ages 12 and below.";
+                }
+                if (message) { type.classList.add("is-invalid"); }
+            }
+
+             if (!message) {
+                var contact = field(card, "contact_number");
+                var years = Number(age.value);
+                if (!(Number.isInteger(years) && years >= 1 && years <= 120)) {
+                    message = "Enter a valid age (1 to 120).";
+                    age.classList.add("is-invalid");
+                } else if (contact.value.trim() &&
+                           !/^(\+?63|0)?9\d{9}$/.test(contact.value.replace(/[\s-]/g, ""))) {
+                    message = "Enter a valid mobile number, e.g. 09171234567.";
+                    contact.classList.add("is-invalid");
+                }
             }
             if (message) {
                 setCardError(card, message);
