@@ -22,7 +22,7 @@ def _valid_payload(trip_id, **overrides):
         "age": 30,
         "address": "Talim Island",
         "contact_number": "09171234567",
-        "passenger_type": "Regular",
+        "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
     }
     payload.update(overrides)
     return payload

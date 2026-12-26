@@ -3,7 +3,7 @@ from app.models.trip import Trip
 
 
 def _p(name, age=30, **kw):
-    d = {"full_name": name, "age": age, "passenger_type": "Regular", "address": "Bigaa, Cabuyao"}
+    d = {"full_name": name, "age": age, "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular", "address": "Bigaa, Cabuyao"}
     d.update(kw)
     return d
 

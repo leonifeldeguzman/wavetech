@@ -145,7 +145,7 @@ def _register(client, trip_id):
         data=json.dumps({
             "trip_id": trip_id, "full_name": "Test Passenger", "age": 21,
             "address": "Test Address", "contact_number": "09123456789",
-            "passenger_type": "Regular",
+            "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
         }),
         content_type="application/json",
     )

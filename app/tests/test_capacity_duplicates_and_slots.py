@@ -45,7 +45,7 @@ def _count(app, trip_id):
 def _walkin(client, trip_id, name="Maria Santos", age="25", contact="09170000000"):
     return client.post(f"/manifests/{trip_id}/add-walkin", data={
         "full_name": name, "age": age, "address": "x",
-        "contact_number": contact, "passenger_type": "Regular",
+        "contact_number": contact, "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
     })
 
 
@@ -171,7 +171,7 @@ def test_editing_into_a_duplicate_name_is_refused(app, admin_client, make_trip, 
 
     admin_client.post(f"/manifests/{trip_id}/manifest/{other}/edit", data={
         "full_name": "juan dela cruz", "age": "30", "address": "x",
-        "contact_number": "09111111111", "passenger_type": "Regular",
+        "contact_number": "09111111111", "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
     })
 
     with app.app_context():

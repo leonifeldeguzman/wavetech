@@ -35,6 +35,8 @@ class PendingRegistration(db.Model):
     age = db.Column(db.Integer, nullable=False)
     address = db.Column(db.String(255), nullable=True)
     contact_number = db.Column(db.String(20), nullable=True)
+    emergency_contact_name = db.Column(db.String(100), nullable=True)
+    emergency_contact_number = db.Column(db.String(20), nullable=True)
 
     passenger_type = db.Column(
         db.String(20),

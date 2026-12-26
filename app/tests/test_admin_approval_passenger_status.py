@@ -30,7 +30,7 @@ def _register_passenger(client, trip_id, full_name="Test Passenger"):
             "age": 25,
             "address": "Test Address",
             "contact_number": "09123456789",
-            "passenger_type": "Regular",
+            "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
         }),
         content_type="application/json",
     )

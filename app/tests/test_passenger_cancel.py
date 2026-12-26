@@ -5,7 +5,7 @@ from app.models.trip import Trip
 def _register(client, trip_id, phone="09123456789"):
     r = client.post("/api/passenger/registrations", json={
         "trip_id": trip_id, "full_name": "Juan Dela Cruz", "age": 30,
-        "address": "Bigaa, Cabuyao", "contact_number": phone, "passenger_type": "Regular"})
+        "address": "Bigaa, Cabuyao", "contact_number": phone, "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular"})
     return r.get_json()["data"]["reference_code"]
 
 
@@ -32,7 +32,7 @@ def test_cancel_after_verification_cancels_registration(client, make_boat, make_
     assert Trip.query.get(trip_id).status == "Open"
     assert client.post("/api/passenger/registrations", json={
         "trip_id": trip_id, "full_name": "Next Person", "age": 20,
-        "address": "x", "contact_number": "09170000000", "passenger_type": "Regular"}).status_code == 201
+        "address": "x", "contact_number": "09170000000", "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular"}).status_code == 201
 
 
 def test_status_page_masks_personal_details(client, make_boat, make_trip):

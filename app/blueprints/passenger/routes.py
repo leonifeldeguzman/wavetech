@@ -367,6 +367,24 @@ def validate_passenger_fields(payload):
         "contact_number": str(contact_number).strip() if contact_number else None,
         "passenger_type": passenger_type,
     }
+
+    ec_name = str(payload.get("emergency_contact_name") or "").strip()
+    if not ec_name:
+        fields["emergency_contact_name"] = "This field is required."
+    elif len(ec_name) > 100:
+        fields["emergency_contact_name"] = "Must be 100 characters or fewer."
+
+    elif not ec_name[0].isalpha() or any(
+        not (ch.isalpha() or ch in " .'’-") for ch in ec_name
+    ):
+        fields["emergency_contact_name"] = "Use letters only."
+
+    ec_number = normalize_ph_mobile(payload.get("emergency_contact_number"))
+    if not ec_number:
+        fields["emergency_contact_number"] = "Enter a valid emergency contact number."
+
+    cleaned["emergency_contact_name"] = ec_name or None
+    cleaned["emergency_contact_number"] = ec_number or None
     return fields, cleaned
 
 
@@ -539,6 +557,8 @@ def _execute_registration(trip_id, cleaned):
             address=cleaned["address"],
             contact_number=cleaned["contact_number"],
             passenger_type=cleaned["passenger_type"],
+            emergency_contact_name=cleaned["emergency_contact_name"],
+            emergency_contact_number=cleaned["emergency_contact_number"],
             status="pending",
         )
         db.session.add(registration)

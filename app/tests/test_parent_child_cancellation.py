@@ -17,7 +17,7 @@ LAST4 = "4567"
 
 def person(name, age=30):
     return {"full_name": name, "age": age, "address": "Brgy X, Majayjay",
-            "passenger_type": "Regular", "contact_number": PHONE}
+            "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular", "contact_number": PHONE}
 
 
 def register(client, trip_id, names, mode=None):

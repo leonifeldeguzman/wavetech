@@ -1021,6 +1021,8 @@ select.dt-source {
                                     data-address="{{ entry.address or '' }}"
                                     data-contact="{{ entry.contact_number or '' }}"
                                     data-passenger-type="{{ entry.passenger_type }}"
+                                    data-ec-name="{{ entry.emergency_contact_name or '' }}"
+                                    data-ec-number="{{ entry.emergency_contact_number or '' }}"
                                     onclick="populateEditEntryModalFromButton(this)"
                                 >
                                     <i class="bi bi-pencil"></i>
@@ -1732,6 +1734,18 @@ select.dt-source {
                        inputmode="tel" placeholder="e.g. 09171234567"
                        autocomplete="off">
             </label>
+                        <label class="wk-field wk-name">
+                <span class="wk-req">Emergency contact name</span>
+                <input type="text" name="bulk_emergency_contact_name" class="form-control"
+                       maxlength="100" autocomplete="off">
+            </label>
+
+            <label class="wk-field wk-contact">
+                <span class="wk-req">Emergency contact number</span>
+                <input type="text" name="bulk_emergency_contact_number" class="form-control"
+                       maxlength="13" inputmode="tel" placeholder="e.g. 09171234567"
+                       autocomplete="off">
+            </label>
 
         </div>
 
@@ -1839,7 +1853,8 @@ select.dt-source {
         values = values || {};
         var card = tpl.content.firstElementChild.cloneNode(true);
 
-        ["full_name", "age", "address", "contact_number"].forEach(function (n) {
+        ["full_name", "age", "address", "contact_number",
+        "emergency_contact_name", "emergency_contact_number"].forEach(function (n) {
             field(card, n).value = values[n] || "";
         });
         field(card, "passenger_type").value = values.passenger_type || "Regular";
@@ -1948,6 +1963,24 @@ select.dt-source {
                     contact.classList.add("is-invalid");
                 }
             }
+
+                        if (!message) {
+                var ecName = field(card, "emergency_contact_name");
+                var ecNumber = field(card, "emergency_contact_number");
+                if (!ecName.value.trim()) {
+                    message = "Please enter the emergency contact name.";
+                    ecName.classList.add("is-invalid");
+
+                } else if (!/^\p{L}[\p{L} .'’-]*$/u.test(ecName.value.trim())) {
+                    message = "Emergency contact name can only use letters.";
+                    ecName.classList.add("is-invalid");
+
+                } else if (!/^(\+?63|0)?9\d{9}$/.test(ecNumber.value.replace(/[\s-]/g, ""))) {
+                    message = "Enter a valid emergency contact number.";
+                    ecNumber.classList.add("is-invalid");
+                }
+            }
+
             if (message) {
                 setCardError(card, message);
                 firstBad = firstBad || card;
@@ -2131,6 +2164,18 @@ select.dt-source {
                         >
 
                     </div>
+
+
+                    <div class="col-6">
+                    <label class="form-label small text-muted">Emergency Contact Name</label>
+                    <input type="text" name="emergency_contact_name" id="editEntryEcName"
+                        class="form-control" maxlength="100" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small text-muted">Emergency Contact Number</label>
+                    <input type="text" name="emergency_contact_number" id="editEntryEcNumber"
+                        class="form-control" maxlength="13" required>
+                </div>
 
 
                     <div class="col-6">
@@ -2376,6 +2421,9 @@ function populateEditEntryModal(
 
 
 function populateEditEntryModalFromButton(button) {
+
+    document.getElementById("editEntryEcName").value = button.dataset.ecName;
+    document.getElementById("editEntryEcNumber").value = button.dataset.ecNumber;
 
     populateEditEntryModal(
         button.dataset.entryId,

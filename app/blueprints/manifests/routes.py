@@ -1098,7 +1098,8 @@ def add_walkins_bulk(trip_id):
         flash("This trip is at full capacity. No additional passengers can be registered.")
         return redirect(url_for("manifests.trip_detail", trip_id=trip.id))
 
-    fields = ("full_name", "age", "address", "contact_number", "passenger_type")
+    fields = ("full_name", "age", "address", "contact_number", "passenger_type",
+              "emergency_contact_name", "emergency_contact_number")
     columns = {f: request.form.getlist(f"bulk_{f}") for f in fields}
     total = max(len(values) for values in columns.values())
 
@@ -1183,6 +1184,8 @@ def add_walkins_bulk(trip_id):
             address=cleaned["address"],
             contact_number=cleaned["contact_number"],
             passenger_type=cleaned["passenger_type"],
+            emergency_contact_name=cleaned["emergency_contact_name"],
+            emergency_contact_number=cleaned["emergency_contact_number"],
             source="walkin",
         )
         db.session.add(entry)
@@ -1254,6 +1257,8 @@ def edit_manifest_entry(trip_id, entry_id):
     entry.address = cleaned["address"]
     entry.contact_number = cleaned["contact_number"]
     entry.passenger_type = cleaned["passenger_type"]
+    entry.emergency_contact_name = cleaned["emergency_contact_name"]
+    entry.emergency_contact_number = cleaned["emergency_contact_number"]
     db.session.commit()
 
     activity_log_service.log_action(
@@ -1566,6 +1571,8 @@ def approve_registration(trip_id, reg_id):
         address=registration.address,
         contact_number=registration.contact_number,
         passenger_type=registration.passenger_type,
+        emergency_contact_name=registration.emergency_contact_name,
+        emergency_contact_number=registration.emergency_contact_number,
         source="online",
         registration_id=registration.registration_id,
     )
@@ -1678,6 +1685,8 @@ def bulk_approve_registrations(trip_id):
             address=registration.address,
             contact_number=registration.contact_number,
             passenger_type=registration.passenger_type,
+            emergency_contact_name=registration.emergency_contact_name,
+            emergency_contact_number=registration.emergency_contact_number,
             source="online",
             registration_id=registration.registration_id,
         ))

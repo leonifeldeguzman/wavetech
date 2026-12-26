@@ -353,6 +353,19 @@
         </div>
       </div>
     </div>
+
+        <div class="registration-form-grid">
+      <div class="registration-field">
+        <label>Emergency Contact Name *</label>
+        <input type="text" class="registration-input f-ecname" maxlength="100">
+      </div>
+      <div class="registration-field">
+        <label>Emergency Contact Number *</label>
+        <input type="tel" class="registration-input f-ecphone" maxlength="13" placeholder="09XXXXXXXXX">
+      </div>
+    </div>
+
+
     <div class="guardian-block only-contact" hidden>
       <p>You are under 18, so a parent or guardian's details are required.</p>
       <div class="registration-form-grid">
@@ -567,6 +580,19 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
       if (!name.value.trim()) return fail(prefix + "Full name is required.", name);
       var a = parseInt(age.value, 10);
       if (!(a >= 1 && a <= 120)) return fail(prefix + "Enter a valid age (1 to 120).", age);
+      var t = c.querySelector(".f-type").value;
+      if (t === "Senior" && a < 60) return fail(prefix + "Senior is for ages 60 and above.", age);
+      if (t === "Child" && a > 12) return fail(prefix + "Child is for ages 12 and below.", age);
+      var en = c.querySelector(".f-ecname"), ep = c.querySelector(".f-ecphone");
+      if (!en.value.trim()) return fail(prefix + "Emergency contact name is required.", en);
+      if (!/^(\+?63|0)?9\d{9}$/.test(ep.value.replace(/[\s-]/g, "")))
+        return fail(prefix + "Enter a valid emergency contact number.", ep);
+      var okName = /^\p{L}[\p{L} .'’-]*$/u;
+      if (!okName.test(name.value.trim()))
+        return fail(prefix + "Full name can only use letters, spaces, periods, apostrophes and hyphens.", name);
+      var ecn = c.querySelector(".f-ecname");
+      if (ecn.value.trim() && !okName.test(ecn.value.trim()))
+        return fail(prefix + "Emergency contact name can only use letters.", ecn);
       var same = c.querySelector(".f-same");
       if (!(same && same.checked)) {
         var ad = c.querySelector(".f-address");
@@ -577,6 +603,7 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
         if (!(d2.length === 10 && d2.charAt(0) === "9"))
           return fail(prefix + "Enter a valid mobile number, e.g. 9XXXXXXXXX.", ph2);
       }
+      
       if (i === 0) {
         var ph = c.querySelector(".f-phone"), d = phoneDigits(ph.value);
         if (!(d.length === 10 && d.charAt(0) === "9"))
@@ -602,6 +629,8 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
         passenger_type: c.querySelector(".f-type").value,
         address: c.querySelector(".f-address").value.trim()
       };
+      p.emergency_contact_name = c.querySelector(".f-ecname").value.trim();
+      p.emergency_contact_number = c.querySelector(".f-ecphone").value.trim();
       if (i === 0) {
         p.contact_number = "0" + phoneDigits(c.querySelector(".f-phone").value);
         if (!c.querySelector(".guardian-block").hidden) {

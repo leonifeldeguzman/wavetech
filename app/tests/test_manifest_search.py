@@ -349,7 +349,7 @@ def test_manifest_add_walkin_still_works_with_search_active(app, admin_client, m
             "age": "40",
             "address": "Somewhere",
             "contact_number": "09123456789",
-            "passenger_type": "Regular",
+            "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
         },
     )
     assert walkin_resp.status_code == 302

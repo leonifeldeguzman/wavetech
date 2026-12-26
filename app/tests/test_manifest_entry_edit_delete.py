@@ -48,7 +48,7 @@ def _edit_payload(**overrides):
         "age": "65",
         "address": "New Address",
         "contact_number": "09987654321",
-        "passenger_type": "Senior",
+        "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Senior",
     }
     payload.update(overrides)
     return payload
@@ -463,7 +463,7 @@ def test_existing_add_walkin_still_works(app, make_boat, make_trip):
             "age": "22",
             "address": "Somewhere",
             "contact_number": "09123456789",
-            "passenger_type": "Regular",
+            "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
         },
         follow_redirects=True,
     )

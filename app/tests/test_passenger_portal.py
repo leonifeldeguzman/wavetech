@@ -30,7 +30,7 @@ def _post_registration(client, **overrides):
         "age": 21,
         "address": "Test Address",
         "contact_number": "09123456789",
-        "passenger_type": "Regular",
+        "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
     }
     payload.update(overrides)
     return client.post(
