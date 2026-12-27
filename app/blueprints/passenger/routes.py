@@ -383,6 +383,9 @@ def validate_passenger_fields(payload):
     if not ec_number:
         fields["emergency_contact_number"] = "Enter a valid emergency contact number."
 
+    elif ec_number == normalize_ph_mobile(payload.get("contact_number")):
+        fields["emergency_contact_number"] = "Use a different number from the passenger's own."
+
     cleaned["emergency_contact_name"] = ec_name or None
     cleaned["emergency_contact_number"] = ec_number or None
     return fields, cleaned
@@ -652,6 +655,10 @@ def _validate_party(payload):
                 gphone = normalize_ph_mobile(raw.get("guardian_contact"))
                 if not gname:
                     fields["guardian_name"] = "Guardian name is required for passengers under 18."
+                elif not gname[0].isalpha() or any(
+                    not (ch.isalpha() or ch in " .'’-") for ch in gname
+                ):
+                    fields["guardian_name"] = "Use letters only."
                 if not gphone:
                     fields["guardian_contact"] = "Enter a valid guardian contact number."
                 cleaned["guardian_name"] = gname[:100] or None

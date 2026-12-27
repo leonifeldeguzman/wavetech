@@ -593,6 +593,10 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
       var ecn = c.querySelector(".f-ecname");
       if (ecn.value.trim() && !okName.test(ecn.value.trim()))
         return fail(prefix + "Emergency contact name can only use letters.", ecn);
+            var shared = i > 0 && c.querySelector(".f-same").checked;
+      var ownPhone = (shared ? cs[0] : c).querySelector(".f-phone");
+      if (phoneDigits(ep.value) === phoneDigits(ownPhone.value))
+        return fail(prefix + "Emergency contact number must be different from the passenger's own.", ep);
       var same = c.querySelector(".f-same");
       if (!(same && same.checked)) {
         var ad = c.querySelector(".f-address");
@@ -612,6 +616,8 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
           if (mode === "group") return fail("The contact person must be 18 or older.", age);
           var gn = c.querySelector(".f-gname"), gp = c.querySelector(".f-gphone");
           if (!gn.value.trim()) return fail("Guardian name is required for passengers under 18.", gn);
+          if (!okName.test(gn.value.trim()))
+            return fail("Guardian name can only use letters.", gn);
           if (!/^(\+?63|0)?9\d{9}$/.test(gp.value.replace(/[\s-]/g, "")))
             return fail("Enter a valid guardian contact number.", gp);
         }
