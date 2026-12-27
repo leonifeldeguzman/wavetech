@@ -1780,3 +1780,18 @@ def verify_registration_identity(reference_code):
             ),
         },
     }), 200
+
+
+@passenger_bp.route("/qr/<reference_code>.svg", methods=["GET"])
+def reference_qr(reference_code):
+    import io
+    import re
+    import segno
+
+    code = reference_code.strip().upper()
+    if not re.fullmatch(r"WT-\d{4}-\d{6}", code):
+        return "Invalid reference code", 404
+
+    buffer = io.BytesIO()
+    segno.make(code, error="m", micro=False).save(buffer, kind="svg", scale=8, border=4)
+    return buffer.getvalue(), 200, {"Content-Type": "image/svg+xml"}

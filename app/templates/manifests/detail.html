@@ -663,6 +663,12 @@ select.dt-source {
 
             <div class="manifest-section-tools">
 
+
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="scanQrBtn">
+                    <i class="bi bi-qr-code-scan"></i> Scan QR
+                </button>
+                
+
                 <!-- Reference code live search (no form, no button) -->
                 <div class="manifest-search-box">
 
@@ -4725,6 +4731,79 @@ document.addEventListener("DOMContentLoaded", function () {
 {% block scripts %}
 <!-- Host for the shared Dashboard DSS result card (filled on demand) -->
 <div id="dss-modal-host"></div>
+
+<style>
+    #qrModal .modal-content { border: 0; border-radius: 14px; overflow: hidden; }
+    #qrReader { width: 100%; min-height: 260px; background: #0f1b3d; border-radius: 10px; overflow: hidden; }
+    #qrReader video { width: 100% !important; display: block; }
+</style>
+
+<div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="qrTitle">Scan passenger QR</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="qrReader"></div>
+                <p class="small text-muted mt-3 mb-0" id="qrStatus">Point the camera at the QR code.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+<script>
+(function () {
+    var btn = document.getElementById("scanQrBtn");
+    var modalEl = document.getElementById("qrModal");
+    var status = document.getElementById("qrStatus");
+    if (!btn || !modalEl) return;
+    var scanner = null, started = null, done = false;
+
+    function onScan(text) {
+        if (done) return;
+        var code = text.trim().toUpperCase();
+        var form = document.getElementById("pendingBulkForm");
+        var boxes = Array.from(document.querySelectorAll(".pending-select"));
+        var matches = boxes.filter(function (b) {
+            return b.closest("tr").querySelector('[data-col="ref"]').textContent.trim() === code;
+        });
+        if (!form || !matches.length) {
+            status.textContent = "No pending registration for " + code + " on this trip.";
+            return;
+        }
+        done = true;
+        status.textContent = "Approving " + code + "...";
+        boxes.forEach(function (b) { b.checked = matches.indexOf(b) !== -1; });
+        form.action = form.querySelector('[data-bulk="approve"]').getAttribute("formaction");
+        form.submit();
+    }
+
+    btn.addEventListener("click", function () {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+
+    modalEl.addEventListener("shown.bs.modal", function () {
+        done = false;
+        status.textContent = "Point the camera at the QR code.";
+        scanner = new Html5Qrcode("qrReader");
+        started = scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, onScan);
+        started.catch(function () {
+            status.textContent = "Could not open the camera. Allow access or type the code.";
+        });
+    });
+
+    modalEl.addEventListener("hidden.bs.modal", function () {
+        var s = scanner;
+        scanner = null;
+        if (s) started.then(function () { return s.stop(); })
+                      .then(function () { s.clear(); })
+                      .catch(function () {});
+    });
+})();
+</script>
 
 <script>
 (function () {

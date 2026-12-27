@@ -269,6 +269,9 @@
             <span>Your Reference Code</span>
             <strong id="successCode">—</strong>
             <button type="button" class="rs3-copy" id="successCopy"><i class="bi bi-clipboard"></i> <span>Copy</span></button>
+                <img id="successQr" alt="QR code of your reference code"
+                 width="180" height="180"
+                 style="display:block; margin:12px auto;">
             <p class="rs3-sms"><i class="bi bi-envelope"></i> A confirmation has been sent to your registered mobile number.</p>
           </div>
 
@@ -291,7 +294,7 @@
 
           <div class="rs3-info">
             <i class="bi bi-info-circle"></i>
-            <p>Present your reference code to the operator and bring a valid ID before boarding.</p>
+            <p>Show this QR code or your reference code and bring a valid ID before boarding.</p>
           </div>
         </div>
 
@@ -802,6 +805,8 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
   }
 
   function linkStatus(data, code) {
+    el("successQr").src = "{{ url_for('passenger.reference_qr', reference_code='REF') }}"
+      .replace("REF", encodeURIComponent(code));
     var url = data.status_url || statusUrlFor(code);
     // Check Status goes to Passenger Home, where the passenger types the
     // reference code themselves. It never opens the status result directly.

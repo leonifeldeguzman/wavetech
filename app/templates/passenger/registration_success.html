@@ -62,6 +62,8 @@
             <div class="rs-row rs-row-ref">
               <span>Your Reference Code</span>
               <strong>{{ registration.reference_code }}</strong>
+              <img src="{{ url_for('passenger.reference_qr', reference_code=registration.reference_code) }}"
+              alt="QR code of your reference code" width="180" height="180">
             </div>
             <div class="rs-row">
               <span>Status</span>
