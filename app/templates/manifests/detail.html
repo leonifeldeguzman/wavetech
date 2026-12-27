@@ -563,6 +563,20 @@ select.dt-source {
                 </div>
 
 
+                {% for key, label, mode in [('boat_speed', 'Speed (km/h)', 'decimal'),
+                            ('boat_max_load', 'Max load (kg)', 'numeric')] %}
+                <div class="manifest-field">
+                    <label class="manifest-field-label" for="manifest_{{ key }}">{{ label }}</label>
+                    <input type="text" inputmode="{{ mode }}" id="manifest_{{ key }}" name="{{ key }}"
+                        class="manifest-capacity-input{% if field_errors.get(key) %} is-invalid{% endif %}"
+                        value="{{ values.get(key, '') }}" autocomplete="off"
+                        {% if read_only %}readonly{% endif %}>
+                    <div class="manifest-field-error" id="manifest_{{ key }}_error" role="alert"
+                        {% if not field_errors.get(key) %}hidden{% endif %}>{{ field_errors.get(key, '') }}</div>
+                </div>
+                {% endfor %}
+
+
                 <!-- Route -->
 
                 <div class="manifest-field manifest-route-field">
@@ -2781,6 +2795,11 @@ document.addEventListener("DOMContentLoaded", function () {
             input.value = item.name;
             setFieldError(input, "");
 
+            if (source === "boats") {
+                document.getElementById("manifest_boat_speed").value = item.speed || "";
+                document.getElementById("manifest_boat_max_load").value = item.load || "";
+            }
+
             /* Picking a boat only fills the boat name. Capacity is always
                typed in by the operator for this trip. */
 
@@ -3079,7 +3098,8 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    const FIELDS = ["operator_name", "crew_name", "boat_name", "boat_capacity"];
+    const FIELDS = ["operator_name", "crew_name", "boat_name", "boat_capacity",
+                    "boat_speed", "boat_max_load"];
 
     function norm(value) {
         return String(value == null ? "" : value).replace(/\s+/g, " ").trim();

@@ -835,6 +835,8 @@ def _render_trip_detail(trip, form_values=None, field_errors=None, status=200,
         "crew_name": trip.crew_name or "",
         "boat_name": trip.boat.name if trip.boat else "",
         "boat_capacity": str(capacity) if capacity else "",
+        "boat_speed": f"{trip.boat.speed_kmh:g}" if trip.boat and trip.boat.speed_kmh else "",
+        "boat_max_load": str(trip.boat.max_load_kg or "") if trip.boat else "",
     }
     values = form_values or dict(saved_values)
     now = ph_now()
@@ -949,9 +951,9 @@ def assign_boat(trip_id):
     trip.crew_name = values["crew_name"]
 
     trip.boat = manifest_service.find_or_create_boat(
-        values["boat_name"], values["_capacity_int"]
+        values["boat_name"], values["_capacity_int"],
+        values["_boat_speed"], values["_boat_max_load"],
     )
-
     manifest_service.sync_trip_status(trip, current_count)
     db.session.commit()
 

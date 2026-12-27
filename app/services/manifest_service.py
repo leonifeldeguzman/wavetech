@@ -96,6 +96,22 @@ def validate_trip_details(form, passenger_count):
     elif capacity is not None and capacity < passenger_count:
         errors["boat_capacity"] = overload_message(passenger_count, capacity)
 
+    for key, cast, top, message in (
+        ("boat_speed", float, 100, "Enter a speed from 1 to 100 km/h."),
+        ("boat_max_load", int, 100000, "Enter a whole number of kilograms (up to 100000)."),
+    ):
+        text = (form.get(key) or "").strip()
+        values[key] = text
+        number = None
+        if text:
+            try:
+                number = cast(text)
+            except ValueError:
+                pass
+            if number is None or not 1 <= number <= top:
+                errors[key] = message
+        values["_" + key] = number
+
     values["_capacity_int"] = capacity
     return values, errors
 
@@ -104,7 +120,7 @@ def validate_trip_details(form, passenger_count):
 # Boat find-or-create (no separate registration step)
 # ---------------------------------------------------------------------------
 
-def find_or_create_boat(name, capacity):
+def find_or_create_boat(name, capacity, speed_kmh=None, max_load_kg=None):
     """Return the Boat row for (name, capacity), creating it when new.
 
     Name matching is case-insensitive and reuses the spelling already saved
@@ -112,11 +128,16 @@ def find_or_create_boat(name, capacity):
     boat name with a different capacity are not affected.
     """
     same_name = Boat.query.filter(db.func.lower(Boat.name) == name.lower())
-    exact = same_name.filter(Boat.capacity == capacity).first()
+    exact = same_name.filter(
+        Boat.capacity == capacity,
+        Boat.speed_kmh == speed_kmh,
+        Boat.max_load_kg == max_load_kg,
+    ).first()
     if exact:
         return exact
     existing = same_name.order_by(Boat.id).first()
-    boat = Boat(name=existing.name if existing else name, capacity=capacity)
+    boat = Boat(name=existing.name if existing else name, capacity=capacity,
+                speed_kmh=speed_kmh, max_load_kg=max_load_kg)
     db.session.add(boat)
     db.session.flush()
     return boat
@@ -329,15 +350,16 @@ def get_suggestions():
     Most recently used first. Boats are suggested by name only: capacity is
     never suggested or pre-filled, it is always typed in for each trip.
     """
+    columns = (Boat.name, Boat.speed_kmh, Boat.max_load_kg)
     used = (
-        db.session.query(Boat.name)
+        db.session.query(*columns)
         .join(Trip, Trip.boat_id == Boat.id)
         .order_by(Trip.departure_time.desc(), Trip.id.desc())
         .limit(2000)
         .all()
     )
-    unused = db.session.query(Boat.name).order_by(Boat.name).all()
-    boats = [{"name": n} for (n,) in list(used) + list(unused)]
+    unused = db.session.query(*columns).order_by(Boat.name, Boat.id.desc()).all()
+    boats = [{"name": n, "speed": s, "load": w} for n, s, w in list(used) + list(unused)]
     return {
         "operators": _recent_values(Trip.operator_name),
         "crews": _recent_values(Trip.crew_name),
