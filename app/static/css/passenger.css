@@ -4255,4 +4255,3 @@ body.rs-modal-open { overflow: hidden; }
 .privacy-dialog h3 { margin-top: 16px; font-size: .92rem; color: #263d59; }
 .privacy-version { color: #737d8b; }
 .privacy-close { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--navy); color: #fff; }
-
