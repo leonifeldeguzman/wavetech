@@ -1,0 +1,51 @@
+{% set water, wind, weather, observation = lake_condition['items'] %}
+
+{% macro reading(item, label, icon, extra=None, source=None) %}
+<div class="home-environment-item">
+    <div class="home-environment-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></div>
+    <div>
+        <div class="home-environment-label">
+            {{ label }}
+            {% if source %}
+            <span class="source-badge {{ source }}">{{ {"live": "Live", "cached": "Cached", "manual": "Manual"}.get(source, "Offline") }}</span>
+            {% endif %}
+        </div>
+        <div class="home-environment-value">{{ item.value if item.value is not none else "Unavailable" }}</div>
+        {% if item.detail %}<div class="home-environment-subvalue">{{ item.detail }}</div>{% endif %}
+        {% if extra %}<div class="home-environment-subvalue">{{ extra }}</div>{% endif %}
+        <div class="home-environment-subvalue">
+            {% if item.updated_at %}{% if item.state == "outdated" %}Outdated. {% endif %}As of {{ item.updated_at | ph_time }}
+            {% else %}No recent data{% endif %}
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+<section id="lake-condition" aria-label="Lake Condition">
+    <div class="home-environment-card reveal">
+        {{ reading(weather, "Weather", "bi-sun", source=lake_condition.weather_source) }}
+        {{ reading(wind, "Wind Speed", "bi-wind", source=lake_condition.weather_source) }}
+        {{ reading(water, "Water Level", "bi-droplet",
+                   "Lake observation: " ~ (observation.value or "Not recorded today")) }}
+
+        <div class="home-environment-item">
+            <div class="home-environment-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
+            <div>
+                <div class="home-environment-label">Travel Advisory</div>
+                <div class="home-safety-value {{ lake_condition.css_class }}">
+                    <span class="visually-hidden">Operational recommendation: </span>{{ lake_condition.recommendation }}
+                </div>
+                <div class="home-environment-subvalue">{{ lake_condition.message }}</div>
+            </div>
+        </div>
+    </div>
+
+    <p class="lake-footnote">
+        Actual trip operations remain subject to the final decision of the authorized boat operator
+        and Coast Guard personnel.
+        {% if lake_condition.uses_weather_model %}
+        Wind and weather are model estimates, not lake measurements.
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
+        {% endif %}
+    </p>
+</section>

@@ -42,6 +42,7 @@ from app.services import semaphore_service, unisms_service
 from app.services.activity_log_service import log_action, ACTION_REGISTRATION_SMS_SENT, ACTION_PASSENGER_CANCELLED
 from app.models.environmental_reading import EnvironmentalReading
 from app.services import manifest_service, monitoring_service, scheduling_service, trip_state_service
+from app.services import observation_rules_service
 from sqlalchemy import func
 from app.utils.ph_clock import ph_now
 from app.services import registration_service as reg_svc
@@ -391,8 +392,30 @@ def validate_passenger_fields(payload):
     return fields, cleaned
 
 
-def _validate_payload(payload):
+CONSENT_REQUIRED_MESSAGE = "You must consent to the Privacy Notice to register."
+NOTICE_CHANGED_MESSAGE = (
+    "The Privacy Notice has been updated. Refresh the page, read it and try again."
+)
+
+
+def _consent_error(payload, allow_form_strings=False):
+    """Message if consent is missing or refers to an old notice, else None.
+    JSON requests must send a real boolean true; HTML forms send strings."""
+    value = payload.get("consent_privacy")
+    accepted = value is True or (allow_form_strings and value in ("on", "true", "1"))
+    if not accepted:
+        return CONSENT_REQUIRED_MESSAGE
+    version = payload.get("privacy_notice_version")
+    if version and version != current_app.config["PRIVACY_NOTICE_VERSION"]:
+        return NOTICE_CHANGED_MESSAGE
+    return None
+
+
+def _validate_payload(payload, allow_form_strings=False):
     fields, cleaned = validate_passenger_fields(payload)
+    consent_error = _consent_error(payload, allow_form_strings)
+    if consent_error:
+        fields["consent_privacy"] = consent_error
 
     trip_id = payload.get("trip_id")
     if trip_id is None or str(trip_id).strip() == "":
@@ -613,6 +636,8 @@ def _validate_party(payload):
         return {"people": "A group needs at least 2 passengers."}, None, None
     if payload.get("consent_privacy") is not True or payload.get("consent_truth") is not True:
         return {"consent": "Please accept both declarations to continue."}, None, None
+    if _consent_error(payload):
+        return {"consent": NOTICE_CHANGED_MESSAGE}, None, None
 
     contact_in = raw_people[0] if isinstance(raw_people[0], dict) else {}
     contact_phone = normalize_ph_mobile(contact_in.get("contact_number"))
@@ -1144,6 +1169,70 @@ def create_registration():
 
 from datetime import datetime
 
+_RECOMMENDATION_PRESENTATION = {
+    "PROCEED": ("Proceed", "safe", "bi-check-circle-fill",
+                "Current readings are within the set limits."),
+    "DELAY": ("Delay", "caution", "bi-exclamation-triangle-fill",
+              "Conditions call for caution. Trips may be delayed."),
+    "SUSPEND": ("Suspend", "unsafe", "bi-x-octagon-fill",
+                "Conditions are unsafe. Trips may be suspended."),
+    "UNAVAILABLE": ("Unavailable", "unavailable", "bi-question-circle-fill",
+                    "There is not enough current data. Do not assume it is safe to travel."),
+}
+
+
+def _build_lake_condition(assessment, weather, water_card):
+    """View data for the Lake Condition section. No classification happens
+    here: the recommendation is the Decision-Support result as-is, and each
+    value is only marked current, outdated or unavailable."""
+    reading = weather["reading"]
+    weather_state = "outdated" if weather["status"] == "cached" else "current"
+    water = water_card["reading"]
+    water_state = "current" if water_card["is_today"] else "outdated"
+
+    def item(label, icon, value, source, state, detail=None):
+        if value is None or value == "":
+            return {"label": label, "icon": icon, "value": None,
+                    "state": "unavailable", "updated_at": None, "detail": None}
+        return {"label": label, "icon": icon, "value": value, "state": state,
+                "updated_at": source.retrieved_at, "detail": detail}
+
+    wind = getattr(reading, "wind_speed_kmh", None)
+    level = getattr(water, "water_level_m", None)
+    direction = getattr(reading, "wind_direction", None)
+    temperature = getattr(reading, "temperature_c", None)
+    items = [
+        item("Water level", "bi-droplet", None if level is None else f"{level} m",
+             water, water_state),
+        item("Wind speed", "bi-wind", None if wind is None else f"{wind} km/h",
+             reading, weather_state,
+             f"{direction} direction" if direction else None),
+        item("Weather", "bi-cloud-sun",
+             getattr(reading, "weather_condition", None), reading, weather_state,
+             None if temperature is None else f"{temperature} \u00b0C"),
+    ]
+
+    observation = monitoring_service.get_todays_observation()
+    rule = observation_rules_service.get_rule(
+        observation.observed_condition) if observation else None
+    items.append(item("Lake observation", "bi-water",
+                      rule.label if rule else None, observation, "current"))
+
+    key = assessment.recommendation
+    if key not in _RECOMMENDATION_PRESENTATION:
+        key = "UNAVAILABLE"
+    label, css, icon, message = _RECOMMENDATION_PRESENTATION[key]
+    times = [i["updated_at"] for i in items if i["updated_at"]]
+    return {
+        "recommendation": label, "css_class": css, "icon": icon,
+        "message": message, "items": items,
+        "last_updated": max(times) if times else None,
+        # live | cached | manual | unavailable, for the badge on the card
+        "weather_source": weather["status"] if reading is not None else "unavailable",
+        "uses_weather_model": reading is not None and weather["status"] != "manual",
+    }
+
+
 @passenger_bp.route("/passenger/", methods=["GET"])
 def home():
 
@@ -1157,16 +1246,9 @@ def home():
 
     latest_reading = monitoring_service.get_latest_reading()
 
-    # Same Safety Status the Admin dashboard shows (single shared source).
-    safety_status, safety_label, _ = monitoring_service.get_current_safety()
-
-    # Environmental Status: weather-model condition from the same Open-Meteo
-    # reading shown above. Separate from Safety Status (water level) on purpose.
-    environmental_condition = scheduling_service.get_environmental_condition(
-        windy_conditions["reading"]
-        if windy_conditions["status"] in ("live", "cached", "manual")
-        else None
-    )
+    # One Decision-Support result (the same one the Admin dashboard shows).
+    assessment = scheduling_service.get_assessment()
+    lake_condition = _build_lake_condition(assessment, windy_conditions, water_level_card)
 
     # Recently updated upcoming trip
     candidates = (
@@ -1220,10 +1302,8 @@ def home():
         latest_reading=latest_reading,
 
         water_level_card=water_level_card,
+        lake_condition=lake_condition,
 
-        safety_status=safety_status,
-        safety_label=safety_label,
-        environmental_condition=environmental_condition,
 
         windy_status=windy_conditions["status"],
         windy_reading=windy_conditions["reading"],
@@ -1268,8 +1348,21 @@ def trip_detail_page(trip_id):
 @passenger_bp.route("/passenger/register", methods=["GET"])
 def register_page():
     trip_rows = [_serialize_trip_summary(t) for t in _registrable_trips()]
+    # Same recommendation and wording as the home page. Only Delay / Suspend
+    # opens the warning; it never blocks registration.
+    try:
+        recommendation = scheduling_service.get_assessment().recommendation
+    except Exception:
+        current_app.logger.exception("Travel advisory could not be evaluated")
+        db.session.rollback()
+        recommendation = "UNAVAILABLE"
+    label, advisory, _, message = _RECOMMENDATION_PRESENTATION.get(
+        recommendation, _RECOMMENDATION_PRESENTATION["UNAVAILABLE"])
     return render_template(
         "passenger/register.html",
+        advisory=advisory,
+        advisory_label=label,
+        advisory_message=message,
         trips=trip_rows,
         passenger_types=sorted(VALID_PASSENGER_TYPES),
         terminal_hours=TERMINAL_HOURS,
@@ -1282,7 +1375,7 @@ def submit_registration_inline():
 
     payload = request.form.to_dict()
 
-    field_errors, cleaned = _validate_payload(payload)
+    field_errors, cleaned = _validate_payload(payload, allow_form_strings=True)
 
     if field_errors:
         return jsonify({

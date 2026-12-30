@@ -25,7 +25,7 @@ def _register_passenger(client, trip_id, full_name="Test Passenger"):
     resp = client.post(
         "/api/passenger/registrations",
         data=json.dumps({
-            "trip_id": trip_id,
+            "consent_privacy": True, "trip_id": trip_id,
             "full_name": full_name,
             "age": 25,
             "address": "Test Address",

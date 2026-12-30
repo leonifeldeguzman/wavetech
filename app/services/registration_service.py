@@ -9,6 +9,7 @@ Lock order (always): trip -> registration -> token -> passengers. The
 registration flow already locks the trip first, so this cannot deadlock
 against it.
 """
+from flask import current_app
 import hashlib
 import hmac
 import re
@@ -94,7 +95,10 @@ def normalize_reference(reference_code):
 def create_parent_registration(trip, registration_type):
     """Create and flush the parent row with a unique reference code.
     Returns the Registration, or None if no unique code could be made.
-    Uses a SAVEPOINT so a collision does not release the trip lock."""
+    Uses a SAVEPOINT so a collision does not release the trip lock.
+
+    Callers must have already verified the passenger's privacy consent:
+    it is recorded here, on the parent row."""
     for _ in range(REFERENCE_CODE_MAX_ATTEMPTS):
         code = generate_reference_code()
         if (Registration.query.filter_by(reference_code=code).first()
@@ -105,6 +109,9 @@ def create_parent_registration(trip, registration_type):
             trip_id=trip.id,
             registration_type=registration_type,
             status=REG_PENDING,
+            privacy_consent=True,
+            privacy_consent_at=ph_now(),
+            privacy_notice_version=current_app.config["PRIVACY_NOTICE_VERSION"],
         )
         try:
             with db.session.begin_nested():

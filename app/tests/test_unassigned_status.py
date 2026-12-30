@@ -143,7 +143,7 @@ def _register(client, trip_id):
     return client.post(
         "/api/passenger/registrations",
         data=json.dumps({
-            "trip_id": trip_id, "full_name": "Test Passenger", "age": 21,
+            "consent_privacy": True, "trip_id": trip_id, "full_name": "Test Passenger", "age": 21,
             "address": "Test Address", "contact_number": "09123456789",
             "emergency_contact_name": "Test Contact", "emergency_contact_number": "09171112222", "passenger_type": "Regular",
         }),

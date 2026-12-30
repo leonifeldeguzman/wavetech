@@ -183,26 +183,19 @@
 
     <div class="review-consents">
 
-      <label class="review-consent">
-        <input type="checkbox" id="consentPrivacy">
+      <div class="review-consent-block">
+        <label class="review-consent">
+          <input type="checkbox" id="consentPrivacy" required aria-required="true" autocomplete="off">
 
-        <span class="review-consent-content">
-          <span class="review-consent-title">Data Privacy Consent <span>*</span></span>
-
-          <span id="privacySolo">
-            I agree that WaveTech may collect and use the information above for the trip manifest and for sending SMS about my trip, in line with the Data Privacy Act of 2012 (RA 10173).
+          <span class="review-consent-content">
+            <span class="review-consent-title">Data Privacy Consent <span>*</span></span>
+            <span>I have read and understood the Privacy Notice, and I consent to the collection and processing of my personal information for passenger registration, trip management, passenger manifesting, and related operational and safety purposes.</span>
+            <span id="privacyGroup" hidden>As the contact person, I confirm that I am also authorized to give this consent for every passenger listed.</span>
           </span>
+        </label>
 
-          <span id="privacyGroup" hidden>
-            I agree that WaveTech may collect and use the information of all passengers listed above for the trip manifest and for sending SMS about this trip, in line with the Data Privacy Act of 2012 (RA 10173).
-          </span>
-
-          <details class="review-privacy-notice">
-            <summary>Read Privacy Notice</summary>
-            <p>Replace this text with your official privacy notice.</p>
-          </details>
-        </span>
-      </label>
+        <button type="button" class="privacy-link" id="openPrivacyNotice" aria-haspopup="dialog">Privacy Notice</button>
+      </div>
 
       <label class="review-consent">
         <input type="checkbox" id="consentTruth">
@@ -386,8 +379,10 @@
 </template>
 
 {# Floating cards for Confirm It Is You / Cancel Registration #}
+{% include "passenger/_privacy_notice.html" %}
 {% include "passenger/_cancel_flow.html" %}
 {% endif %}
+{% if advisory in ("caution", "unsafe") %}{% include "passenger/_advisory_warning.html" %}{% endif %}
 {% endblock %}
 
 
@@ -705,7 +700,7 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
       });
       wrap.appendChild(tbl); g.appendChild(wrap);
     }
-    el("privacySolo").hidden = mode !== "solo"; el("privacyGroup").hidden = mode !== "group";
+    el("privacyGroup").hidden = mode !== "group";
     el("truthSolo").hidden = mode !== "solo";   el("truthGroup").hidden = mode !== "group";
     el("consentPrivacy").checked = false; el("consentTruth").checked = false;
     el("confirmBtn").disabled = true; el("reviewError").hidden = true;
@@ -723,6 +718,9 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
   }
   el("consentPrivacy").addEventListener("change", syncConfirm);
   el("consentTruth").addEventListener("change", syncConfirm);
+
+  var privacyDialog = el("privacyDialog");
+  el("openPrivacyNotice").addEventListener("click", function () { privacyDialog.showModal(); });
 
   /* ---------- submit ---------- */
   // submitting: a request is in flight or its outcome is still unknown.
@@ -856,6 +854,8 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
   // lead to a "try again" message, because the registration already exists.
   function onRegistrationSaved(data, holdAsUncertain) {
     submitted = true; submitting = true;
+    // Lets Passenger Home point out the status checker, once.
+    try { sessionStorage.setItem("wtJustRegistered", "1"); } catch (e) {}
     try { showSuccess(data); return; }
     catch (e1) { if (window.console) console.error("showSuccess failed", e1); }
     try { showSuccessFallback(data); return; }
@@ -890,7 +890,8 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
       body = JSON.stringify({
         trip_id: trip.id, mode: mode, people: collect(),
         consent_privacy: el("consentPrivacy").checked,
-        consent_truth: el("consentTruth").checked
+        consent_truth: el("consentTruth").checked,
+        privacy_notice_version: "{{ config.PRIVACY_NOTICE_VERSION }}"
       });
     } catch (e) {
       showError(err, "Please review your details and try again.");

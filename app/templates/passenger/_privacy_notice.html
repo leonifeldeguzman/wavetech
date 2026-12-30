@@ -1,0 +1,27 @@
+<dialog id="privacyDialog" class="privacy-dialog" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">Privacy Notice</h2>
+  <p class="privacy-version">Version {{ config.PRIVACY_NOTICE_VERSION }}. Laguna de Bay WaveTech.</p>
+
+  <h3>What we collect</h3>
+  <p>For each passenger: full name, age, passenger type, address, contact number, and emergency contact name and number. For a passenger under 18: guardian name and contact number. We also keep the trip chosen, your reference code, registration status, and your consent record.</p>
+
+  <h3>Why we collect it and how we use it</h3>
+  <p>To register passengers, prepare the passenger manifest, coordinate trips, contact you or your emergency contact, send SMS notices about your registration and trip, and support safety and emergency response.</p>
+
+  <h3>Who may access it</h3>
+  <p>Authorized WaveTech administrators and operators, and maritime authorities such as the Philippine Coast Guard when needed for legitimate operational and safety purposes. Service providers that host the system or deliver SMS process data on our behalf, and may store it outside the Philippines. Anyone who has your reference code can view limited registration status details, so keep it private.</p>
+
+  <h3>How it is protected and stored</h3>
+  <p>Records are stored in the WaveTech database. Staff pages require an authorized account to sign in. No system is completely risk-free, and we will act on and report personal data breaches as the law requires.</p>
+
+  <h3>How long we keep it</h3>
+  <p>We keep registration and manifest records for {{ config.PRIVACY_RETENTION_PERIOD }}, unless a law, investigation or maritime authority requires longer. After that, they are securely deleted or anonymized.</p>
+
+  <h3>Your rights</h3>
+  <p>Under the Data Privacy Act of 2012 (Republic Act No. 10173), you have the right to be informed, to access and correct your data, to object to processing, to request erasure or blocking, to data portability, to claim damages, and to file a complaint with the National Privacy Commission (privacy.gov.ph). You may withdraw consent; we may still keep records that the law requires, and we may be unable to carry you without the information needed for the manifest.</p>
+
+  <h3>Privacy concerns</h3>
+  <p>{% if config.PRIVACY_CONTACT_EMAIL %}Email <a href="mailto:{{ config.PRIVACY_CONTACT_EMAIL }}">{{ config.PRIVACY_CONTACT_EMAIL }}</a>.{% else %}Ask the WaveTech staff at the terminal to forward your concern to the system administrator.{% endif %}</p>
+
+  <form method="dialog"><button class="privacy-close">Close</button></form>
+</dialog>

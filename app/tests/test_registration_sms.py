@@ -17,7 +17,7 @@ from app.services.unisms_service import SmsResult
 
 def _valid_payload(trip_id, **overrides):
     payload = {
-        "trip_id": trip_id,
+        "consent_privacy": True, "trip_id": trip_id,
         "full_name": "Juan Dela Cruz",
         "age": 30,
         "address": "Talim Island",
@@ -146,7 +146,7 @@ def test_registration_via_inline_form_also_sends_sms(client, app, make_boat, mak
 
     response = client.post(
         "/passenger/register/submit-inline",
-        data=_valid_payload(trip_id),
+        data=dict(_valid_payload(trip_id), consent_privacy="on"),
     )
     assert response.status_code == 201
     assert len(calls) == 1

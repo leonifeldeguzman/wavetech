@@ -1,0 +1,45 @@
+/* Travel advisory warning */
+
+/* Default = Unsafe (red) */
+.advisory-dialog { --tone: #8f1d14; --tint: #fff5f5; --pill: #fee9e7; box-sizing: border-box; width: min(400px, calc(100% - 32px)); margin: auto; max-height: calc(100dvh - 32px); overflow-y: auto; padding: 28px 24px 22px; border: 0; border-radius: 16px; background: #fff; color: #171b24; font-weight: 400; box-shadow: 0 16px 44px rgba(15, 30, 50, .18); }
+.advisory-dialog.caution { --tone: #855400; --tint: #fffaeb; --pill: #fff0c2; }
+.advisory-dialog.unavailable { --tone: #4b5563; --tint: #f5f6f7; --pill: #eceef1; }
+.advisory-dialog::backdrop { background: rgba(15, 30, 50, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+/* No warning or decorative icons */
+.advisory-icon,
+.advisory-header i, .advisory-header svg,
+.advisory-box i, .advisory-box svg,
+.advisory-continue i, .advisory-continue svg,
+.advisory-back i, .advisory-back svg { display: none !important; }
+
+/* Close (X) control, if your modal has one */
+.advisory-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #171b24; font-size: 1.6rem; font-weight: 400; line-height: 1; cursor: pointer; }
+.advisory-close:hover { background: #f2f4f7; }
+
+/* Centered status label and heading */
+.advisory-header { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.advisory-pill { display: inline-block; max-width: 100%; padding: 3px 12px; border: 0; border-radius: 999px; background: var(--pill); color: var(--tone); font-size: .78rem; font-weight: 500; letter-spacing: .01em; }
+.advisory-dialog h2 { margin: 12px 0; color: #171b24; font-size: 1.15rem; font-weight: 500; line-height: 1.3; text-align: center; }
+
+/* Advisory message */
+.advisory-box { margin-bottom: 18px; padding: 12px 14px; border: 0; border-radius: 10px; background: var(--tint); color: #171b24; font-size: .875rem; line-height: 1.5; text-align: center; }
+.advisory-box p { margin: 0 0 6px; }
+.advisory-box p:last-child { margin-bottom: 0; }
+.advisory-box .advisory-note { margin: 8px 0 0; color: #171b24; font-size: .8rem; }
+.advisory-dialog strong, .advisory-dialog b { font-weight: 500; }
+
+/* Buttons */
+.advisory-continue, .advisory-back { display: block; box-sizing: border-box; width: 100%; min-height: 40px; padding: 9px 14px; border-radius: 8px; font-family: inherit; font-size: .9rem; font-weight: 500; line-height: 20px; text-align: center; text-decoration: none; cursor: pointer; }
+.advisory-continue { border: 1px solid var(--navy); background: var(--navy); color: #fff; }
+.advisory-continue:hover { opacity: .92; }
+.advisory-back { margin-top: 8px; border: 1px solid #cfd4dc; background: #fff; color: var(--navy); }
+.advisory-back:hover { background: #f5f6f8; color: var(--navy); }
+
+.advisory-dialog :is(button, a):focus-visible { outline: 2px solid #2f6fb3; outline-offset: 2px; }
+
+/* Phones */
+@media (max-width: 420px) {
+    .advisory-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); padding: 36px 16px 16px; }
+    .advisory-dialog h2 { font-size: 1.1rem; }
+}

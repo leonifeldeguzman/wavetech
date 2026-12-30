@@ -83,6 +83,15 @@ class Config:
         os.environ.get("ANNOUNCEMENT_SCHEDULER_INTERVAL_SECONDS", "30")
     )
 
+    # --- Privacy Notice (RA 10173) ---
+    # Bump PRIVACY_NOTICE_VERSION whenever the wording of
+    # templates/passenger/_privacy_notice.html changes materially.
+    # The contact and retention values are DRAFTS: confirm them with the
+    # project owner before production use.
+    PRIVACY_NOTICE_VERSION = "1.0"
+    PRIVACY_CONTACT_EMAIL = os.environ.get("PRIVACY_CONTACT_EMAIL", "")
+    PRIVACY_RETENTION_PERIOD = os.environ.get("PRIVACY_RETENTION_PERIOD", "one year after the trip date")
+
     SEMAPHORE_API_URL = "https://api.semaphore.co/api/v4/messages"
     SEMAPHORE_API_KEY = os.environ.get("SEMAPHORE_API_KEY", "")
     SEMAPHORE_SENDER_NAME = os.environ.get("SEMAPHORE_SENDER_NAME", "")

@@ -1,0 +1,48 @@
+<style>
+  #advisoryDialog { --ink: #b42318; --soft: #fee4e2; --btn: #fecdca; box-sizing: border-box; width: min(400px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; margin: auto; padding: 24px 28px 20px; border: 0; border-radius: 24px; background: #fff; color: #111827; text-align: center; box-shadow: 0 24px 60px rgba(15, 30, 50, .25); }
+  #advisoryDialog.caution { --ink: #93590a; --soft: #fef0c7; --btn: #fedf89; }
+  #advisoryDialog.unavailable { --ink: #4b5563; --soft: #eceef1; --btn: #dfe3e8; }
+  #advisoryDialog::backdrop { background: rgba(31, 41, 55, .42); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+
+  #advisoryDialog .advisory-header { display: block; text-align: center; }
+  #advisoryDialog .advisory-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 50%; background: var(--soft); color: var(--ink); font-size: 1.35rem; }
+  #advisoryDialog .advisory-icon i { display: block; line-height: 1; }
+  #advisoryDialog .advisory-pill { display: block; margin: 0 0 6px; padding: 0; border: 0; background: none; color: var(--ink); font-size: .75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  #advisoryDialog h2 { margin: 0 0 10px; color: #111827; font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
+
+  #advisoryDialog .advisory-box { margin: 0 0 18px; padding: 0; border: 0; background: none; color: #5f6b7a; font-size: .85rem; line-height: 1.55; text-align: center; }
+  #advisoryDialog .advisory-box p { margin: 0 0 8px; }
+  #advisoryDialog .advisory-box p:last-child { margin: 0; }
+
+  #advisoryDialog:focus { outline: none; }
+  #advisoryDialog form { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+  #advisoryDialog .advisory-continue,
+  #advisoryDialog .advisory-back { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 10px 16px; border: 0; border-radius: 999px; box-shadow: none; outline: none; font-family: inherit; font-size: .85rem; font-weight: 500; line-height: 20px; text-align: center; text-decoration: none; cursor: pointer; }
+  #advisoryDialog .advisory-continue { background: var(--navy, #0f2d52); color: #fff; }
+  #advisoryDialog .advisory-back { background: #f2f4f7; color: var(--navy, #0f2d52); }
+  #advisoryDialog .advisory-continue:hover { filter: brightness(1.15); text-decoration: none; }
+  #advisoryDialog .advisory-back:hover { background: #e7eaf0; text-decoration: none; }
+  #advisoryDialog .advisory-continue:focus-visible { filter: brightness(1.35); }
+  #advisoryDialog .advisory-back:focus-visible { background: #dbe0e8; }
+
+  @media (max-width: 420px) {
+    #advisoryDialog { padding: 22px 18px 18px; }
+  }
+</style>
+
+<dialog autofocus tabindex="-1" id="advisoryDialog" class="advisory-dialog {{ advisory }}" aria-labelledby="advisoryTitle" aria-describedby="advisoryText">
+  <div class="advisory-header">
+    <div class="advisory-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
+    <span class="advisory-pill">Travel Advisory: {{ advisory_label }}</span>
+    <h2 id="advisoryTitle">{{ "Travel not recommended" if advisory == "unsafe" else "Exercise caution" }}</h2>
+  </div>
+  <div class="advisory-box" id="advisoryText">
+    <p>{{ advisory_message }}</p>
+    <p>Pre-registration does not guarantee departure. Boat operators and the Coast Guard make the final decision.</p>
+  </div>
+  <form method="dialog">
+    <button class="advisory-continue">I understand, continue</button>
+    <a class="advisory-back" href="{{ url_for('passenger.home') }}#lake-condition">View lake conditions</a>
+  </form>
+</dialog>
+<script>document.getElementById("advisoryDialog").showModal();</script>

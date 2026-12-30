@@ -46,6 +46,12 @@ class Registration(db.Model):
     approved_at = db.Column(db.DateTime, nullable=True)
     cancelled_at = db.Column(db.DateTime, nullable=True)
 
+    # Data privacy consent given when this registration was submitted.
+    # NULL on rows created before consent was recorded.
+    privacy_consent = db.Column(db.Boolean, nullable=True)
+    privacy_consent_at = db.Column(db.DateTime, nullable=True)  # PH wall-clock
+    privacy_notice_version = db.Column(db.String(20), nullable=True)
+
     __table_args__ = (
         db.CheckConstraint(
             "registration_type IN ('solo','group')",

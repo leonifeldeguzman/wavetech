@@ -23,7 +23,7 @@ def person(name, age=30):
 def register(client, trip_id, names, mode=None):
     mode = mode or ("solo" if len(names) == 1 else "group")
     r = client.post("/passenger/register/submit-party", json={
-        "trip_id": trip_id, "mode": mode,
+        "consent_privacy": True, "trip_id": trip_id, "mode": mode,
         "people": [person(n) for n in names],
         "consent_privacy": True, "consent_truth": True})
     assert r.status_code in (200, 201), r.get_json()
@@ -76,7 +76,7 @@ def test_solo_and_group_create_one_parent_each(client, make_open_trip):
 def test_legacy_inline_solo_path_creates_parent(client, make_open_trip):
     t = make_open_trip()
     r = client.post("/api/passenger/registrations", json={
-        "trip_id": t, **{k: v for k, v in person("Eve Roy").items()}})
+        "consent_privacy": True, "trip_id": t, **{k: v for k, v in person("Eve Roy").items()}})
     assert r.status_code == 201
     code = r.get_json()["data"]["reference_code"]
     assert Registration.query.filter_by(reference_code=code).one().registration_type == "solo"

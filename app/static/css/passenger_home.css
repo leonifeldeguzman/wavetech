@@ -1563,3 +1563,12 @@
         display: none;
     }
 }
+/* Lake Condition footer (the card above it uses the original summary styles) */
+.lake-footnote { max-width: 1180px; margin: 10px auto 0; padding: 0 16px; font-size: .76rem; color: #66717f; text-align: center; }
+
+/* Weather source badge */
+.source-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .66rem; font-weight: 600; background: #eef0f3; color: #4b5563; }
+.source-badge::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.source-badge.live { background: #eaf6ef; color: #146c43; }
+.source-badge.cached { background: #fff5da; color: #7a5200; }
+.source-badge.manual { background: #e8f0fb; color: #1f4f8f; }

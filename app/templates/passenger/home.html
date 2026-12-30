@@ -56,195 +56,7 @@
     </section>
 
 
-    <!-- =====================================================
-         ENVIRONMENT SUMMARY
-         ===================================================== -->
-
-    <section class="home-environment-card reveal">
-
-            <!-- WEATHER -->
-
-            <div class="home-environment-item">
-
-                <div class="home-environment-icon">
-                    <i class="bi bi-sun"></i>
-                </div>
-
-                <div>
-                    <div class="home-environment-label">
-                        Weather
-                    </div>
-
-                    {% if windy_status in ("live", "cached", "manual") and windy_reading %}
-
-                        <div class="home-environment-value">
-                            {{ windy_reading.weather_condition or "Unavailable" }}
-                        </div>
-
-                        <div class="home-environment-subvalue">
-                            {% if windy_reading.temperature_c is not none %}
-                                {{ windy_reading.temperature_c }} &deg;C
-                            {% else %}
-                                Temperature unavailable
-                            {% endif %}
-                        </div>
-
-                        
-
-                    
-
-                    {% else %}
-
-                        <div class="home-environment-value">
-                            Unavailable
-                        </div>
-
-                        <div class="home-environment-subvalue">
-                            No recent data
-                        </div>
-
-                    {% endif %}
-                </div>
-
-            </div>
-
-
-            <!-- WIND -->
-
-            <div class="home-environment-item">
-
-                <div class="home-environment-icon">
-                    <i class="bi bi-wind"></i>
-                </div>
-
-                <div>
-                    <div class="home-environment-label">
-                        Wind Speed
-                    </div>
-
-                    {% if windy_status in ("live", "cached", "manual") and windy_reading %}
-
-                        <div class="home-environment-value">
-                            {% if windy_reading.wind_speed_kmh is not none %}
-                                {{ windy_reading.wind_speed_kmh }} km/h
-                            {% else %}
-                                Unavailable
-                            {% endif %}
-                        </div>
-
-                        <div class="home-environment-subvalue">
-                            {% if windy_reading.wind_direction %}
-                                {{ windy_reading.wind_direction }} Direction
-                            {% else %}
-                                Direction unavailable
-                            {% endif %}
-                        </div>
-
-                            
-
-                    {% else %}
-
-                        <div class="home-environment-value">
-                            Unavailable
-                        </div>
-
-                        <div class="home-environment-subvalue">
-                            No recent data
-                        </div>
-
-                    {% endif %}
-            </div>
-
-        </div>
-
-
-        <!-- WATER -->
-
-        <div class="home-environment-item">
-
-            <div class="home-environment-icon">
-                <i class="bi bi-droplet"></i>
-            </div>
-
-            <div>
-                <div class="home-environment-label">
-                    Water Level
-                </div>
-
-                                {% if water_level_card.reading %}
-
-                    <div class="home-environment-value">
-                        {{ water_level_card.reading.water_level_m }} m
-                    </div>
-
-                    
-                    <div class="home-environment-subvalue">
-                        {% if water_level_card.is_today %}
-                            Recorded today
-                        {% elif water_level_card.age_days == 1 %}
-                            Last recorded {{ water_level_card.date_label }} (1 day ago)
-                        {% else %}
-                            Last recorded {{ water_level_card.date_label }}
-                            ({{ water_level_card.age_days }} days ago)
-                        {% endif %}
-                    </div>
-
-                    {# Operator's water-surface observation (e.g. Calm), only
-                       when one was entered and the reading is from today, so
-                       an old observation is never shown as current. #}
-                    {% if water_level_card.is_today
-                          and water_level_card.reading.observed_condition %}
-                    <div class="home-environment-subvalue">
-                        Water surface:
-                        {{ water_level_card.reading.observed_condition|capitalize }}
-                    </div>
-                    {% endif %}
-
-                {% else %}
-
-                    <div class="home-environment-value">
-                        Unavailable
-                    </div>
-
-                    <div class="home-environment-subvalue">
-                        No reading recorded
-                    </div>
-
-                {% endif %}
-            </div>
-
-        </div>
-
-
-        <!-- SAFETY -->
-
-        <div class="home-environment-item">
-
-            <div class="home-environment-icon">
-                <i class="bi bi-shield-check"></i>
-            </div>
-
-            <div>
-    <div class="home-environment-label">Travel Advisory</div>
-
-    {% if safety_status in ('safe', 'caution', 'unsafe') %}
-        <div class="home-safety-value {{ safety_status }}">{{ safety_label }}</div>
-        <div class="home-environment-subvalue">
-            {% if safety_status == 'safe' %}All clear
-            {% elif safety_status == 'caution' %}Exercise caution
-            {% else %}Travel not recommended{% endif %}
-        </div>
-        <div class="home-environment-subvalue">Based on water level, weather and wind</div>
-    {% else %}
-        <div class="home-safety-value unavailable">
-            Conditions are being checked. Confirm with terminal staff before travel.
-        </div>
-    {% endif %}
-</div>
-
-        </div>
-
-    </section>
+    {% include "passenger/_lake_condition.html" %}
 
 
     <!-- =====================================================
@@ -677,8 +489,8 @@ if (document.readyState === "loading") {
 <script>
 /* Arrival animation for the Registration Status Checker card.
    Runs only when the page is opened with ?highlight=status (the
-   "Check Registration Status" button), or when that link is clicked
-   while already on this page. The card pops up at the centre of the
+   "Check Registration Status" button), after a successful registration,
+   or when that link is clicked while already on this page. The card pops up at the centre of the
    screen, then slides to its place. This only sets CSS variables and
    toggles classes; the form, validation and lookup code are untouched. */
 (function () {
@@ -757,16 +569,14 @@ if (document.readyState === "loading") {
         afterScroll(startAnimation);
     }
 
-    /* 1. Arriving from another page: either the link carries
-       ?highlight=status, or the visitor came straight from the
-       registration page (their "Check Status" button), whatever
-       that button's link looks like. */
-    function cameFromRegisterPage() {
+    /* 1. Arriving from another page: the link carries ?highlight=status,
+       or a registration was just saved (the register page leaves a
+       one-time note for this). Merely visiting Register does nothing. */
+    function justRegistered() {
         try {
-            if (!document.referrer) return false;
-            const ref = new URL(document.referrer);
-            return ref.origin === window.location.origin &&
-                /^\/passenger\/register\/?$/.test(ref.pathname);
+            const flag = sessionStorage.getItem("wtJustRegistered") === "1";
+            sessionStorage.removeItem("wtJustRegistered");
+            return flag;
         } catch (e) { return false; }
     }
 
@@ -800,6 +610,7 @@ if (document.readyState === "loading") {
 
     const params = new URLSearchParams(window.location.search);
     const isFreshVisit = navigationType() === "navigate";
+    const registeredNow = justRegistered();   // read once, then forgotten
 
     if (!isFreshVisit) {
         /* Refresh / back / forward: no animation, and drop the leftover
@@ -807,7 +618,7 @@ if (document.readyState === "loading") {
         if (window.location.hash === "#registration-status" || params.has("highlight")) {
             cleanUrl();
         }
-    } else if (params.get("highlight") === "status" || cameFromRegisterPage()) {
+    } else if (params.get("highlight") === "status" || registeredNow) {
         /* Clean the address now, so a refresh lands on /passenger/ */
         cleanUrl();
         /* Hide the card right away (space is kept) so it does not show in

@@ -25,7 +25,7 @@ from app.models.trip import Trip
 
 def _post_registration(client, **overrides):
     payload = {
-        "trip_id": 1,
+        "consent_privacy": True, "trip_id": 1,
         "full_name": "Test Passenger",
         "age": 21,
         "address": "Test Address",
