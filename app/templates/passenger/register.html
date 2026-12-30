@@ -16,6 +16,33 @@
 
 <div class="passenger-register-page">
 
+  {# Travel advisory banner: values come from the decision support module via the route. #}
+  {% if advisory != "safe" %}
+  {% set level = advisory if advisory in ("caution", "unsafe") else "unavailable" %}
+  <div class="advisory-banner {{ level }}" id="advisoryBanner" role="region" aria-labelledby="advisoryBannerTitle">
+    <div class="advisory-banner-body">
+      <h2 id="advisoryBannerTitle">{{ {"unsafe": "Travel not recommended", "caution": "Exercise caution", "unavailable": "Lake conditions unconfirmed"}[level] }}</h2>
+      <p>
+        {% if level == "unavailable" %}The latest lake condition information cannot be confirmed.{% else %}{{ advisory_message }}{% endif %}
+        Pre-registration does not guarantee departure. Boat operators and the Coast Guard make the final decision.
+      </p>
+      <a href="{{ url_for('passenger.home') }}#lake-condition">View lake conditions</a>
+    </div>
+    <button type="button" class="advisory-banner-close" id="advisoryBannerClose" aria-label="Dismiss travel advisory">&times;</button>
+  </div>
+  <script>
+    (function () {
+      var banner = document.getElementById("advisoryBanner");
+      // Dismissal lives only in this page view: nothing is stored.
+      document.getElementById("advisoryBannerClose").addEventListener("click", function () {
+        banner.hidden = true;
+      });
+      // Show it again if the browser restores this page with Back/Forward.
+      window.addEventListener("pageshow", function () { banner.hidden = false; });
+    })();
+  </script>
+  {% endif %}
+
   <section class="register-hero">
     <div class="register-hero-overlay"></div>
     <div class="register-hero-content">
@@ -382,7 +409,7 @@
 {% include "passenger/_privacy_notice.html" %}
 {% include "passenger/_cancel_flow.html" %}
 {% endif %}
-{% if advisory in ("caution", "unsafe") %}{% include "passenger/_advisory_warning.html" %}{% endif %}
+{% if advisory not in ("safe", "caution", "unsafe") %}{% include "passenger/_advisory_warning.html" %}{% endif %}
 {% endblock %}
 
 
@@ -398,8 +425,11 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
 
   history.scrollRestoration = "manual";
   window.scrollTo(0, 0);
-  document.documentElement.classList.add("registration-locked");
-  document.body.classList.add("registration-locked");
+  // With the advisory banner the page is taller, so keep it scrollable.
+  if (!el("advisoryBanner")) {
+    document.documentElement.classList.add("registration-locked");
+    document.body.classList.add("registration-locked");
+  }
 
   /* ---------- helpers ---------- */
   function phoneDigits(v) {

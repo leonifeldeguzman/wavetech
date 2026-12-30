@@ -30,14 +30,15 @@
   }
 </style>
 
-<dialog autofocus tabindex="-1" id="advisoryDialog" class="advisory-dialog {{ advisory }}" aria-labelledby="advisoryTitle" aria-describedby="advisoryText">
+{% set level = advisory if advisory in ("caution", "unsafe") else "unavailable" %}
+<dialog autofocus tabindex="-1" id="advisoryDialog" class="advisory-dialog {{ level }}" aria-labelledby="advisoryTitle" aria-describedby="advisoryText">
   <div class="advisory-header">
     <div class="advisory-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
-    <span class="advisory-pill">Travel Advisory: {{ advisory_label }}</span>
-    <h2 id="advisoryTitle">{{ "Travel not recommended" if advisory == "unsafe" else "Exercise caution" }}</h2>
+    <span class="advisory-pill">Travel Advisory: {{ "Unavailable" if level == "unavailable" else advisory_label }}</span>
+    <h2 id="advisoryTitle">{{ {"unsafe": "Travel not recommended", "caution": "Exercise caution", "unavailable": "Lake conditions unconfirmed"}[level] }}</h2>
   </div>
   <div class="advisory-box" id="advisoryText">
-    <p>{{ advisory_message }}</p>
+    <p>{% if level == "unavailable" %}The latest lake condition information cannot be confirmed.{% else %}{{ advisory_message }}{% endif %}</p>
     <p>Pre-registration does not guarantee departure. Boat operators and the Coast Guard make the final decision.</p>
   </div>
   <form method="dialog">
