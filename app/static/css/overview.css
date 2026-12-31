@@ -1,0 +1,38 @@
+.ov{--ov-navy:#0f1b3c;--ov-line:#e5e7eb;--ov-muted:#667085;color:var(--ov-navy);margin-bottom:1.5rem}
+.ov h2{font-size:1.35rem;font-weight:700;margin:0}.ov h3{font-size:.95rem;font-weight:600;margin:0}.ov h4{font-size:.85rem;font-weight:600;margin-top:1rem}
+.ov p{color:var(--ov-muted);font-size:.85rem;margin:.25rem 0}
+.ov-head,.ov-tools,.ov-bar{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.ov-head{justify-content:space-between;margin-bottom:1rem}.ov-bar{margin-bottom:.75rem}.ov-bar h3,#ov-page-info{margin-right:auto}
+.ov-bar .form-select,.ov-bar .form-control{width:auto;font-size:.82rem}#ov-search{width:220px}
+.ov-btn{background:#fff;border:1px solid var(--ov-line);border-radius:8px;color:var(--ov-navy);font-size:.82rem;font-weight:600;position:relative}
+.ov-count{position:absolute;top:-7px;right:-7px;background:#b91c1c;color:#fff;border-radius:99px;padding:0 6px;font-size:.7rem}
+.ov-panel{background:#fff;border:1px solid var(--ov-line);border-radius:14px;padding:1rem;min-width:0}
+.ov-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1rem}
+.ov-cards strong{display:block;font-size:2.1rem;line-height:1.2;margin-top:.5rem}
+.ov-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem}
+.ov-col{display:flex;flex-direction:column;gap:1rem;min-width:0}.ov-col>:last-child{flex:1}
+.ov-side{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}#ov-activity{max-height:300px;overflow-y:auto}.ov-chart{position:relative;height:320px}.ov-chart-small{height:180px}
+.ov-now{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.ov-now dt,.ov-details dt{font-size:.75rem;color:var(--ov-muted);font-weight:500}
+.ov-now dd{margin:0;font-weight:700;text-transform:capitalize}.ov-now small{display:block;font-weight:400;color:var(--ov-muted);text-transform:none}
+.ov-list{list-style:none;padding:0;margin:0}.ov-list li{padding:.55rem 0;border-top:1px solid var(--ov-line);font-size:.83rem;overflow-wrap:anywhere}
+.ov-list small{display:block;color:var(--ov-muted)}
+.ov-table{font-size:.82rem}.ov-table th button{background:none;border:0;padding:0;font-weight:600;color:inherit}
+.ov-state.is-error{color:#b91c1c}.ov-state:empty{display:none}
+.ov .safe{color:#15803d}.ov .caution{color:#b45309}.ov .unsafe{color:#b91c1c}.ov .unavailable{color:var(--ov-muted)}
+@media(max-width:1199px){.ov-cards{grid-template-columns:1fr 1fr}.ov-grid{grid-template-columns:minmax(0,1fr)}.ov-col{display:contents}[data-part="records"]{order:1}.ov-side{order:2;grid-template-columns:minmax(0,1fr)}}
+@media(max-width:575px){.ov-cards{grid-template-columns:1fr}.ov-tools,#ov-search{width:100%}}
+
+/* Buttons and controls */
+.ov .ov-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:36px;padding:.4rem .9rem;background:#fff;border:1px solid #cbd3e1;border-radius:10px;color:var(--ov-navy);transition:background-color .15s,border-color .15s,color .15s}
+.ov .ov-btn:hover{background:var(--ov-navy);border-color:var(--ov-navy);color:#fff}
+.ov .ov-btn:disabled{background:#f3f4f6;border-color:var(--ov-line);color:#9aa3b2}
+.ov #ov-refresh,.ov #ov-apply,.ov #ov-modal-link{background:var(--ov-navy);border-color:var(--ov-navy);color:#fff}
+.ov #ov-refresh:hover,.ov #ov-apply:hover,.ov #ov-modal-link:hover{background:#24386e;border-color:#24386e}
+.ov .ov-btn.btn-sm{min-height:30px;padding:.2rem .75rem;border-radius:99px;background:#eef2fb;border-color:#eef2fb;white-space:nowrap}
+.ov .ov-btn.btn-sm:hover{background:var(--ov-navy);border-color:var(--ov-navy)}
+.ov .form-select,.ov .form-control{min-height:36px;border:1px solid #cbd3e1;border-radius:10px;color:var(--ov-navy)}
+.ov .form-select{font-weight:600;cursor:pointer;background-color:#f8fafc}
+.ov a:not(.ov-btn):not(.dropdown-item){display:inline-block;margin-top:.25rem;padding:.3rem .8rem;border-radius:99px;background:#eef2fb;color:var(--ov-navy);font-size:.8rem;font-weight:600;text-decoration:none}
+.ov a:not(.ov-btn):hover{background:var(--ov-navy);color:#fff}
+.ov .ov-table th button{color:var(--ov-navy);cursor:pointer}.ov .ov-table th button:hover{text-decoration:underline}
+.ov .ov-btn:focus-visible,.ov .form-select:focus-visible,.ov .form-control:focus-visible,.ov a:focus-visible,.ov th button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}

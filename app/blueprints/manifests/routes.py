@@ -1,3 +1,5 @@
+from app.services import audit_service
+from app.services import contract_service
 from datetime import date, datetime, time as dt_time, timedelta
 
 from sqlalchemy import func
@@ -1779,6 +1781,17 @@ def confirm_departure(trip_id):
     unassigned = _block_if_unassigned(trip)
     if unassigned:
         return unassigned
+    # Mandatory dual signature, re-verified from the database on every request.
+    contract = contract_service.status(trip)
+    if not contract["cleared"]:
+        flash(f"{contract['message']} Missing: {' and '.join(contract['missing'])}.")
+        activity_log_service.log_action(
+            user_id=session.get("user_id"),
+            admin_name=session.get("full_name", "Unknown"),
+            action="Departure blocked: unsigned contract",
+            details=activity_log_service.describe_trip(trip))
+        return redirect(url_for("manifests.trip_detail", trip_id=trip.id))
+
     audit_confirmed = request.form.get("audit_confirmed")
 
     if not audit_confirmed:
@@ -1799,6 +1812,18 @@ def confirm_departure(trip_id):
             "again to depart anyway."
         )
         return redirect(url_for("manifests.trip_detail", trip_id=trip.id))
+
+    # Departing against the recommendation needs a written reason.
+    rec = audit_service.recommendation()
+    if rec != "Proceed":
+        reason = (request.form.get("override_reason") or "").strip()
+        if not reason or len(reason) > 500:
+            flash(
+                f"The system recommendation is {rec}. Enter a reason "
+                "(up to 500 characters) to depart anyway."
+            )
+            return redirect(url_for("manifests.trip_detail", trip_id=trip.id))
+        audit_service.stage_override(trip, rec, reason, _snapshot_departure_conditions())
 
     trip.coast_guard_audit_confirmed = True
     trip.status = "Departed"

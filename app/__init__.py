@@ -3,7 +3,8 @@ from datetime import timedelta
 from dotenv import load_dotenv
 load_dotenv()
 
-from flask import Flask, session, url_for, redirect
+from flask import Flask, session, url_for, redirect, request, abort
+from werkzeug.routing import RequestRedirect
 from app.config import Config
 from app.extensions import db, migrate
 from app.utils.zero_strip import register_zero_strip
@@ -74,8 +75,16 @@ def create_app():
     from app.models.system_setting import SystemSetting
     from app.models.activity_log import ActivityLog
 
+    from app.blueprints.coast_guard import coast_guard_bp
+    app.register_blueprint(coast_guard_bp)
+
+    from app.services import audit_service
+    app.jinja_env.globals["dss_recommendation"] = audit_service.recommendation
+
     from app.utils.cli import register_cli
     register_cli(app)
+    from app.utils.cli import register_create_admin
+    register_create_admin(app)
 
     @app.before_request
     def _apply_session_timeout():
@@ -92,6 +101,85 @@ def create_app():
                 timeout_minutes = 30
             session.permanent = True
             app.permanent_session_lifetime = timedelta(minutes=timeout_minutes)
+
+    @app.before_request
+    def _sync_account_state():
+        # Deactivation and role changes take effect on the next request.
+        if "user_id" in session and request.endpoint != "static":
+            user = audit_service.current_user()
+            if user and not user.is_active:
+                session.clear()
+                return redirect(url_for("auth.login"))
+            if user:
+                session["role"] = user.role
+
+    from app.services import permission_service
+    app.jinja_env.globals["can"] = permission_service.can
+
+    from app.blueprints.contracts import contracts_bp, csrf_token
+    from app.services import contract_service
+    app.register_blueprint(contracts_bp)
+    app.jinja_env.globals.update(
+        contract_status=contract_service.status, contract_csrf=csrf_token,
+        contract_terms=contract_service.TERMS,
+        contract_version=contract_service.VERSION,
+        current_signer_role=lambda: getattr(audit_service.current_user(), "role", None)
+        if session.get("role") in ("Operator", "CoastGuard") else None)
+
+    from app.blueprints.admin import admin_bp
+    app.register_blueprint(admin_bp)
+
+    @app.before_request
+    def _coast_guard_read_only():
+        # Allowlist: any route added later is blocked for Coast Guard by default.
+        if "user_id" not in session:
+            return None
+        user = audit_service.current_user()
+        role = user.role if user else session.get("role")
+        if role != audit_service.COAST_GUARD:
+            return None
+        endpoint = request.endpoint or ""
+        if endpoint in ("static", "healthz", "auth.login", "auth.logout"):
+            return None
+        # Anything an Admin has granted this account is allowed through.
+        from app.blueprints.admin.policy import SETTINGS_KEYS, WRITE_PREFIXES
+        key = SETTINGS_KEYS.get(endpoint) or next(
+            (k for p, k in WRITE_PREFIXES.items() if endpoint.startswith(p)), None)
+        if key and permission_service.can(key):
+            return None
+        # Coast Guard's contract signature and own saved signature.
+        if endpoint in ("contracts.sign", "contracts.saved_signature"):
+            return None
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            # The only writes allowed: the officer's own profile.
+            if endpoint in {"settings." + name for name in (
+                    "change_password", "update_display_name",
+                    "upload_profile_picture", "remove_profile_picture",
+                    "update_personal_info", "email_change_request",
+                    "email_change_confirm", "email_change_cancel")}:
+                return None
+            abort(403)
+        # Let Flask add a missing slash (/passenger -> /passenger/). The
+        # new URL is checked by this function again.
+        if isinstance(request.routing_exception, RequestRedirect):
+            return None
+        # Passenger pages are public, so a signed-in Coast Guard can view them
+        # too. Writes are still refused by the method check above.
+        if endpoint.startswith("passenger."):
+            return None
+        if endpoint in ("monitoring.index", "announcements.index",
+                        "analytics.index", "analytics.export_manifest",
+                        "settings.index",
+                        "settings.profile_picture"):
+            return None
+        # Read-only record pages; each one checks the account's access.
+        if endpoint.startswith("admin.") and endpoint != "admin.users":
+            return None
+        if endpoint.startswith("coast_guard."):
+            return None
+        if request.is_json or "/api/" in request.path:
+            abort(403)
+        return redirect(url_for("coast_guard.dashboard"))
 
     @app.context_processor
     def _inject_header_profile_picture():

@@ -1,0 +1,60 @@
+/* Shared admin look: User Management, Passenger Records, Trip Records. */
+.um { background:#fff; border:1px solid #eaecf0; border-radius:14px; padding:24px; box-shadow:0 1px 3px rgba(16,24,40,.06); color:#0e1a3a; }
+.um h1 { font-size:1.5rem; font-weight:700; margin:0 0 4px; }
+.um .sub { color:#667085; font-size:.85rem; }
+.um .form-control, .um .toolbar .btn { height:38px; border-radius:8px; font-size:.85rem; }
+.um .btn-navy { background:#0e1a3a; color:#fff; }
+.um .page-link { color:#0e1a3a; } .um .active > .page-link { background:#0e1a3a; border-color:#0e1a3a; color:#fff; }
+.um table { font-size:.82rem; margin:0; min-width:720px; }
+.um th { background:#f9fafb; color:#667085; font-weight:500; font-size:.74rem; }
+.um td, .um th { vertical-align:middle; border-color:#eaecf0; padding:10px 12px; }
+.um tbody tr:hover td { background:#f9fafb; }
+.um .avatar { width:40px; height:40px; border-radius:50%; background:#e9edf5; display:grid; place-items:center; font-weight:600; flex-shrink:0; }
+.um .tag { display:inline-block; border:1px solid #d0d5dd; border-radius:20px; padding:1px 9px; margin:2px; font-size:.72rem; }
+.um .tag.role { border-color:#b9c4e0; background:#eef2fb; font-weight:600; }
+
+/* Records pages only */
+.um-records .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:0 14px; border-radius:8px; font-size:.85rem; font-weight:500; transition:background-color .15s, border-color .15s; }
+.um-records .btn-navy:hover, .um-records .btn-navy:active { background:#1c2b52; color:#fff; }
+.um-records .btn-quiet { background:#fff; border:1px solid #d0d5dd; color:#0e1a3a; }
+.um-records .btn-quiet:hover, .um-records .btn-quiet:active, .um-records .btn-quiet.show { background:#f2f4f7; border-color:#d0d5dd; color:#0e1a3a; }
+.um-records .btn-icon { width:34px; min-height:34px; padding:0; }
+.um-records .btn:focus-visible, .um-records .page-link:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; box-shadow:none; }
+.um-records .form-control:focus, .um-records .form-select:focus { border-color:#0e1a3a; box-shadow:0 0 0 3px rgba(14,26,58,.15); }
+.um-records .form-select { height:38px; border-radius:8px; font-size:.85rem; }
+.um-records .search { width:260px; }
+.um-records .filters { width:min(300px, calc(100vw - 32px)); border:1px solid #eaecf0; border-radius:12px; box-shadow:0 12px 24px rgba(16,24,40,.12); }
+.um-records table { min-width:var(--records-width, 1100px); }
+.um-records th { white-space:nowrap; --table-head-bg:#f9fafb; }
+.um-records td .sub { display:block; font-size:.76rem; }
+.um-records .nowrap { white-space:nowrap; }
+.um-records .wrap { min-width:180px; white-space:normal; }
+.um-records .badge-pill { display:inline-block; padding:4px 10px; border-radius:20px; border:1px solid #d0d5dd; background:#f9fafb; color:#475467; font-size:.72rem; font-weight:600; line-height:1.2; white-space:nowrap; }
+.um-records .is-open, .um-records .is-approved { background:#ecfdf3; border-color:#abefc6; color:#067647; }
+.um-records .is-boarding, .um-records .is-departed { background:#e1ebf8; border-color:#c5d7ed; color:#285b91; }
+.um-records .is-delayed, .um-records .is-full, .um-records .is-pending { background:#fffaeb; border-color:#fedf89; color:#93540a; }
+.um-records .is-cancelled, .um-records .is-rejected { background:#fef3f2; border-color:#fecdca; color:#b42318; }
+.um-records .is-expired, .um-records .is-unassigned { background:#f2f4f7; border-color:#d0d5dd; color:#475467; }
+.um-records .page-link { min-width:32px; margin:0 2px; border-radius:8px; text-align:center; }
+@media (max-width:575.98px) {
+  .um-records { padding:16px; }
+  .um-records .toolbar form, .um-records .search { width:100%; }
+}
+
+/* Passenger Records: fits the width, only the table scrolls (up and down) */
+.um-fit .table-responsive { max-height:var(--fit, 55vh); overflow-x:hidden; }
+.um-fit table { min-width:0; width:100%; }
+.um-fit th, .um-fit td { padding:12px 6px; white-space:normal; overflow-wrap:break-word; }
+.um-fit td.nowrap { white-space:nowrap; }
+.um-fit .wrap { min-width:0; }
+.um-fit .badge-pill { padding:4px 8px; }
+@media (max-width:1199.98px) {
+  .um-fit table, .um-fit tbody, .um-fit tr, .um-fit td { display:block; }
+  .um-fit thead { display:none; }
+  .um-fit tr { border:1px solid #eaecf0; border-radius:10px; margin-bottom:12px; padding:6px 10px; }
+  .um-fit td { display:flex; justify-content:space-between; gap:16px; border:0; padding:5px 0; text-align:right; }
+  .um-fit td[data-label]::before { content:attr(data-label); color:#667085; font-weight:400; text-align:left; }
+  .um-fit td .sub { display:inline; margin-left:6px; }
+}
+
+.um-fit td.wrap { overflow-wrap:anywhere; min-width:0; }

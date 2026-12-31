@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block page_title %}Departure Confirmation{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/manifest-detail.css') }}">{% endblock %} 
+{% block content %}
+<div class="card card-body cg-page" style="max-width:640px"><h6>TRIP-{{ '%06d' % trip.id }}</h6>
+{% if signature %}<p>Signed by {{ signature.signer_name }} ({{ signature.signer_role }}), {{ signature.signed_at|ph_time }}</p><img src="{{ signature.signature_image }}" alt="Signature" class="img-fluid border">
+{% elif trip.status != 'Departed' %}<p>No recorded departure confirmation. Confirm the departure first, then sign.</p>
+{% else %}<p>No recorded departure confirmation. Sign below. It cannot be changed after submitting.</p>
+<form method="post" id="sigForm"><canvas id="pad" width="600" height="200" class="border bg-white w-100" style="touch-action:none"></canvas><input type="hidden" name="signature" id="sig">
+<button type="button" id="clear" class="btn btn-outline-secondary">Clear</button> <button class="btn cg-btn-primary">Submit signature</button></form>{% endif %}
+<a class="mt-3" href="{{ url_for('manifests.trip_detail', trip_id=trip.id) }}">Back to trip</a></div>
+{% endblock %}
+{% block scripts %}<script>
+const c = document.getElementById("pad");
+if (c) {
+  const x = c.getContext("2d"); let down = false, drawn = false;
+  x.lineWidth = 2; x.lineCap = "round";
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.onpointerdown = e => { down = true; c.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...at(e)); };
+  c.onpointermove = e => { if (down) { x.lineTo(...at(e)); x.stroke(); drawn = true; } };
+  c.onpointerup = c.onpointercancel = () => down = false;
+  document.getElementById("clear").onclick = () => { x.clearRect(0, 0, c.width, c.height); drawn = false; };
+  document.getElementById("sigForm").onsubmit = () => { document.getElementById("sig").value = drawn ? c.toDataURL("image/png") : ""; };
+}
+</script>{% endblock %}

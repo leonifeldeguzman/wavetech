@@ -18,6 +18,7 @@ class ActivityLog(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     admin_name = db.Column(db.String(100), nullable=False)
 
+    user_role = db.Column(db.String(20), nullable=True)
     action = db.Column(db.String(100), nullable=False)
     details = db.Column(db.Text, nullable=True)
 

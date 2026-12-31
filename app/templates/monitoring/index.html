@@ -12,6 +12,7 @@
 
 
 {% block content %}
+{% set read_only = session.get("role") == "CoastGuard" and not can("readings") %}
 
 <div class="monitoring-page">
 
@@ -22,7 +23,7 @@
         <a href="#baseline">Historical Baseline</a>
         <a href="#water-trend">Water Level Trend</a>
         <a href="#weather-trend">Weather Trend</a>
-        <a href="#manual-entry">Enter Readings</a>
+        {% if not read_only %}<a href="#manual-entry">Enter Readings</a>{% endif %}
         <a href="#recent-readings">Recent Readings</a>
     </nav>
 
@@ -1153,6 +1154,7 @@
     </section>
 
 
+    {% if not read_only %}
     <!-- =====================================================
          MANUAL ENTRY
          ===================================================== -->
@@ -1348,6 +1350,8 @@
     </section>
 
 
+
+    {% endif %}
 
     <!-- =====================================================
          RECENT READINGS

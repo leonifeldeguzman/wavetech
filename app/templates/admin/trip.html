@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Trip record{% endblock %}
+{% block page_title %}Trip record{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ui.css') }}">{% endblock %}
+{% block content %}
+<div class="um um-records" style="--records-width:640px">
+  <a class="btn btn-quiet mb-3" href="{{ url_for('admin.trips') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to Trip Records</a>
+  <h1>{{ trip.route_origin }} to {{ trip.route_destination }}</h1>
+  <p class="sub">{{ trip.departure_time.strftime('%b %d, %Y %I:%M %p') }} <span class="badge-pill is-{{ state|lower }} ms-2">{{ state }}</span></p>
+  <h2 class="h6 fw-bold mt-4">Departure verification</h2>
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Signed by</th><th>Account</th><th>Role</th><th>Signed (PH)</th><th>Signature</th></tr></thead>
+    <tbody>
+    {% for s in signatures %}<tr><td class="fw-semibold">{{ s.signer_name }}{% if s.contract_id is defined and s.contract_id != contract_id %}<span class="sub">Outdated: trip details changed after signing</span>{% endif %}</td><td>{{ s.signer_account }}</td><td>{{ 'Coast Guard' if s.signer_role == 'CoastGuard' else s.signer_role }}</td><td class="nowrap">{{ ph(s.signed_at) }}</td><td><img src="{{ s.signature_image }}" alt="Signature of {{ s.signer_name }}" style="width:140px;height:48px;object-fit:contain"></td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-secondary py-4">No signatures recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <h2 class="h6 fw-bold mt-4">Passenger manifest <span class="text-secondary">{{ entries|length }}</span></h2>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Name</th><th>Age</th><th>Type</th><th>Contact</th><th>Source</th></tr></thead>
+    <tbody>
+    {% for p in entries %}<tr><td class="fw-semibold">{{ p.full_name }}</td><td>{{ p.age }}</td><td><span class="badge-pill">{{ p.passenger_type }}</span></td><td class="nowrap">{{ p.contact_number or '—' }}</td><td>{{ 'Walk-in' if p.source == 'walkin' else (p.source or '')|replace('_', ' ')|capitalize }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-secondary py-4">No passengers recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

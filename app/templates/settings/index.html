@@ -13,7 +13,7 @@ page_title %}Settings{% endblock %} {% block extra_css %}
 {% set full_name = user.full_name if user else session.get('full_name', '') %}
 {% set avatar_initial = (full_name or '').strip()[:1] | upper %}
 {% set role_value = user.role if user else session.get('role') %}
-{% set role_label = 'Admin / Coast Guard' if (role_value or '') | lower == 'admin' else role_value %}
+{% set role_label = 'Admin' if (role_value or '') | lower == 'admin' else ('Coast Guard' if role_value == 'CoastGuard' else role_value) %}
 {% set name_parts = full_name.split() %} 
 {%set first_name = name_parts[0] if name_parts else '—' %} 
 {% set last_name =name_parts[1:] | join(' ') if name_parts|length > 1 else '—' %}
@@ -48,7 +48,7 @@ page_title %}Settings{% endblock %} {% block extra_css %}
         class="settings-nav-item"
         data-section="security-section"
       >
-        <i class="bi bi-lock"></i> <span>Security &amp; Activity</span>
+        <i class="bi bi-lock"></i> <span>Security{% if can_view_log %} &amp; Activity{% endif %}</span>
       </a>
     </aside>
     <!-- ===================================================== SETTINGS CONTENT ===================================================== -->
@@ -182,7 +182,7 @@ page_title %}Settings{% endblock %} {% block extra_css %}
               <button
                 type="button"
                 class="settings-edit-btn personal-edit-btn"
-                onclick="startPersonalInfoEdit(this)"
+                onclick="profileDrawer.open()"
               >
                 Edit <i class="bi bi-pencil"></i>
               </button>
@@ -948,17 +948,16 @@ page_title %}Settings{% endblock %} {% block extra_css %}
       </section>
       <!-- ================================================= SECURITY & ACTIVITY ================================================= -->
       <section id="security-section" class="settings-section">
-        <div class="settings-section-title">Security &amp; Activity</div>
+        <div class="settings-section-title">Security{% if can_view_log %} &amp; Activity{% endif %}</div>
         <div class="settings-divider"></div>
         <div class="settings-card">
         
           <div class="settings-card-body">
-            {% if not is_admin %}
+            {% if not can('system_settings') %}
             <div class="settings-locked">
               <i class="bi bi-lock-fill"></i>
               <span>
-                Only Admin accounts can view Session Settings and the Activity
-                Log.
+                Only Admin and Operator accounts can view Session Settings.
               </span>
             </div>
             {% else %}
@@ -981,6 +980,7 @@ page_title %}Settings{% endblock %} {% block extra_css %}
               </div>
               <button type="submit" class="settings-primary-btn">Save</button>
             </form>
+            {% if can_view_log %}
             <div class="activity-heading">
               <h4>Activity Log</h4>
               <a href="{{ url_for('settings.activity_log') }}">
@@ -1019,6 +1019,7 @@ page_title %}Settings{% endblock %} {% block extra_css %}
                 </tbody>
               </table>
             </div>
+            {% endif %}
             {% endif %}
           </div>
         </div>
@@ -3738,4 +3739,14 @@ if (refreshToggle) {
 })();
 </script>
 
+{% with mode='self', u=user, photo=profile_picture_version, error=none %}{% include "partials/user_drawer.html" %}{% endwith %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/user-drawer.css') }}">
+<script src="{{ url_for('static', filename='js/user-drawer.js') }}"></script>
+<script>
+  (function () {
+    var d = document.getElementById("udRoot"); document.body.appendChild(d);
+    var api = userDrawer(d); d.classList.remove("in"); d.close();
+    window.profileDrawer = api;
+  })();
+</script>
 {% endblock %}

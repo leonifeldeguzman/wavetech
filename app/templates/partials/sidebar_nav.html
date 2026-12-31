@@ -5,78 +5,84 @@
   />
 </div>
 
-<ul class="nav nav-pills flex-column sidebar-nav">
-  <li class="nav-item">
-    <a
-      href="{{ url_for('dashboard.index') }}"
-      class="nav-link text-white {% if active_page == 'dashboard' %}active{% endif %}"
-    >
-  <i class="bi bi-grid-fill"></i>
-      <span>Dashboard</span>
-    </a>
-  </li>
-
-  <li class="nav-item">
-    <a
-      href="{{ url_for('manifests.list_slots') }}"
-      class="nav-link text-white {% if active_page == 'manifests' %}active{% endif %}"
-    >
-      <i class="bi bi-person"></i>
-      <span>Manifests</span>
-    </a>
-  </li>
-
-  <li class="nav-item">
-    <a
-      href="{{ url_for('monitoring.index') }}"
-      class="nav-link text-white {% if active_page == 'monitoring' %}active{% endif %}"
-    >
-      <i class="bi bi-check-circle"></i>
-      <span>Monitoring</span>
-    </a>
-  </li>
-
-  <li class="nav-item">
-    <a
-      href="{{ url_for('analytics.index') }}"
-      class="nav-link text-white {% if active_page == 'analytics' %}active{% endif %}"
-    >
-      <i class="bi bi-graph-up"></i>
-      <span>Analytics</span>
-    </a>
-  </li>
-
-  <li class="nav-item">
-    <a
-      href="{{ url_for('announcements.index') }}"
-      class="nav-link text-white {% if active_page == 'announcements' %}active{% endif %}"
-    >
-      <i class="bi bi-megaphone"></i>
-      <span>Notices</span>
-    </a>
-  </li>
+{% set role = session.get('role') %}
+{% if role == 'CoastGuard' %}
+  {% set groups = [
+    ('General', [('dashboard','coast_guard.dashboard','bi-grid','Dashboard'), ('analytics','analytics.index','bi-graph-up','Reports & Analytics'), ('monitoring','monitoring.index','bi-water','Monitoring'), ('announcements','announcements.index','bi-megaphone','Notices')]),
+    ('Records', [('trips','coast_guard.trips','bi-person','Manifests'), ('records','coast_guard.records','bi-journal-check','Audit Records')])] %}
+{% elif role == 'Admin' %}
+  {% set groups = [
+    ('General', [('dashboard','dashboard.index','bi-grid','Dashboard'), ('analytics','analytics.index','bi-graph-up','Reports & Analytics'), ('monitoring','monitoring.index','bi-water','Lake Monitoring'), ('announcements','announcements.index','bi-megaphone','Notices')]),
+    ('Records', [('passengers','admin.passengers','bi-person','Passenger Records'), ('trips','admin.trips','bi-journal-check','Trip Records')]),
+    ('Administration', [('users','admin.users','bi-people','User Management'), ('audit','admin.audit_logs','bi-shield-check','Audit Logs')])] %}
+{% else %}
+  {% set groups = [
+    ('General', [('dashboard','dashboard.index','bi-grid','Dashboard'), ('analytics','analytics.index','bi-graph-up','Reports &Analytics'), ('monitoring','monitoring.index','bi-water','Monitoring'), ('announcements','announcements.index','bi-megaphone','Notices')]),
+    ('Records', [('manifests','manifests.list_slots','bi-person','Manifests'), ('records','coast_guard.records','bi-journal-check','Audit Records')])] %}
+{% endif %}
+{% set needs = {'records': 'audit_records', 'audit': 'audit_logs', 'passengers': 'passenger_records', 'trips': 'trip_records'} %}
+{% if role == 'CoastGuard' %}{% set needs = {'records': 'audit_records'} %}{% endif %}
+{% if role != 'Admin' %}
+  {% set granted = [] %}
+  {% for item in [('passengers','admin.passengers','bi-person','Passenger Records','passenger_records'), ('tripr','admin.trips','bi-journal-check','Trip Records','trip_records'), ('audit','admin.audit_logs','bi-shield-check','Audit Logs','audit_logs')] if can(item[4]) %}{% set _ = granted.append(item[:4]) %}{% endfor %}
+  {% if role == 'CoastGuard' and can('manifests') %}{% set _ = granted.append(('manifests','manifests.list_slots','bi-person','Manage Manifests')) %}{% endif %}
+  {% if granted %}{% set groups = groups + [('Granted access', granted)] %}{% endif %}
+  {% set needs = {'records': 'audit_records'} %}
+{% endif %}
+<style>
+  nav.d-lg-flex .sidebar-brand { justify-content: center !important; flex-shrink: 0; padding: 0 !important; margin-bottom: 8px !important; }
+  nav.d-lg-flex .sidebar-brand img { width: 150px; max-width: 100%; margin: 0 auto !important; }
+  .admin-nav { gap: 2px !important; flex: 0 0 auto; }
+  .admin-nav .nav-item { margin: 0 !important; }
+  .admin-nav .nav-link { display: flex; align-items: center; gap: 10px; min-height: 34px !important; margin: 0 !important; padding: 4px 10px !important; border-radius: 8px; font-size: .88rem; }
+  .admin-nav .nav-link i { width: 18px; margin: 0; text-align: center; }
+  .admin-nav-title { font-size: .68rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; opacity: .55; padding: 16px 18px 6px; }
+  .admin-nav-bottom { margin-top: auto !important; padding-top: 24px; }
+  .admin-nav-title { color: #8a8f98 !important; opacity: 1 !important; }
+  .admin-mark { display: none; }
+  .admin-toggle { border: 0; background: transparent; color: #8a8f98; align-self: flex-end; padding: 2px 8px; font-size: 1.1rem; }
+  @media (min-width: 992px) {
+    body.nav-collapsed nav.d-lg-flex { width: 76px !important; padding-left: 8px !important; padding-right: 8px !important; }
+    body.nav-collapsed > .d-flex > .flex-grow-1 { margin-left: 76px !important; }
+    body.nav-collapsed nav.d-lg-flex .sidebar-brand { display: none !important; }
+    body.nav-collapsed nav.d-lg-flex .admin-mark { display: block; width: 44px; margin: 0 auto 4px; }
+    body.nav-collapsed nav.d-lg-flex .admin-nav-title, body.nav-collapsed nav.d-lg-flex .admin-nav span { display: none; }
+    body.nav-collapsed nav.d-lg-flex .admin-nav { margin-top: 8px; margin-left: 0; margin-right: 0; }
+    body.nav-collapsed nav.d-lg-flex .admin-nav .nav-link { justify-content: center; }
+    body.nav-collapsed nav.d-lg-flex .admin-toggle { align-self: center; }
+  }
+  .admin-nav .nav-link span, .admin-nav-title { white-space: nowrap; }
+  @media (min-width: 992px) {
+    body:not(.nav-collapsed) nav.d-lg-flex { width: 270px !important; }
+    body:not(.nav-collapsed) > .d-flex > .flex-grow-1 { margin-left: 270px !important; }
+    nav.d-lg-flex { padding-top: 40px !important; }
+    nav.d-lg-flex .admin-toggle { position: absolute; top: 6px; right: 8px; }
+  }
+</style>
+<img class="admin-mark" src="{{ url_for('static', filename='images/wavetech_logo.png') }}" alt="WaveTech">
+<button type="button" class="admin-toggle d-none d-lg-block" aria-label="Collapse or expand sidebar" title="Collapse or expand sidebar"><i class="bi bi-layout-sidebar"></i></button>
+{% for heading, items in groups %}
+<div class="admin-nav-title">{{ heading }}</div>
+<ul class="nav nav-pills flex-column sidebar-nav admin-nav">
+  {% for page, endpoint, icon, label in items if page not in needs or can(needs[page]) %}
+  <li class="nav-item"><a href="{{ url_for(endpoint) }}" class="nav-link text-white {% if active_page == page %}active{% endif %}"><i class="bi {{ icon }}"></i><span>{{ label }}</span></a></li>
+  {% endfor %}
 </ul>
-
-<div class="sidebar-divider"></div>
-
-<ul class="nav nav-pills flex-column sidebar-nav sidebar-nav-bottom">
-  <li class="nav-item">
-    <a
-      href="{{ url_for('settings.index') }}"
-      class="nav-link text-white {% if active_page == 'settings' %}active{% endif %}"
-    >
-      <i class="bi bi-gear"></i>
-      <span>Settings</span>
-    </a>
-  </li>
-
-  <li class="nav-item">
-    <a
-      href="{{ url_for('auth.logout') }}"
-      class="nav-link text-white"
-    >
-      <i class="bi bi-box-arrow-left"></i>
-      <span>Logout</span>
-    </a>
-  </li>
+{% endfor %}
+<ul class="nav nav-pills flex-column sidebar-nav admin-nav admin-nav-bottom">
+  {% for page, endpoint, icon, label in [('settings','settings.index','bi-gear','Settings'), ('logout','auth.logout','bi-box-arrow-left','Logout')] %}
+  <li class="nav-item"><a href="{{ url_for(endpoint) }}" class="nav-link text-white {% if active_page == page %}active{% endif %}"><i class="bi {{ icon }}"></i><span>{{ label }}</span></a></li>
+  {% endfor %}
 </ul>
+<script>
+  (function (nav) {
+    if (!nav) return;
+    var key = "wavetechNavCollapsed";
+    try { document.body.classList.toggle("nav-collapsed", localStorage.getItem(key) === "1"); } catch (e) {}
+    nav.querySelectorAll(".admin-nav .nav-link").forEach(function (a) { a.title = a.textContent.trim(); });
+    nav.querySelector(".admin-toggle").addEventListener("click", function () {
+      var on = document.body.classList.toggle("nav-collapsed");
+      try { localStorage.setItem(key, on ? "1" : "0"); } catch (e) {}
+    });
+  })(document.currentScript.closest("nav"));
+</script>

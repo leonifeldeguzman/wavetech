@@ -1,0 +1,145 @@
+/* Coast Guard role only. Content rules need .cg-page 
+   so the Lake Monitoring page keeps its styling. */
+.cg-shell {
+  --cg-navy: var(--navy, #0f1b3c);
+  --cg-line: #e5e7eb;
+  --cg-soft: #f8f9fb;
+  --cg-muted: #6b7280;
+  --cg-radius: 10px;
+  --cg-shadow: 0 1px 3px rgba(15, 27, 60, .07);
+}
+
+/* Sidebar (desktop and mobile) */
+.cg-shell .sidebar-nav .nav-link {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px; padding: 0 13px; border-radius: 8px;
+  font-size: .9rem; font-weight: 500;
+  background: transparent; transition: background-color .15s;
+}
+.cg-shell .sidebar-nav .nav-link i { width: 18px; margin: 0; font-size: 1rem; text-align: center; }
+.cg-shell .sidebar-nav .nav-link:hover { background: var(--cg-line) !important; }
+.cg-shell .sidebar-nav .nav-link.active { background: var(--cg-navy) !important; }
+.cg-shell .sidebar-nav .nav-link.active,
+.cg-shell .sidebar-nav .nav-link.active i,
+.cg-shell .sidebar-nav .nav-link.active span { color: #fff !important; }
+.cg-shell .sidebar-nav .nav-link:focus-visible { outline: 2px solid var(--cg-navy); outline-offset: 2px; }
+
+/* Cards */
+.cg-page .dashboard-section-card,
+.cg-page > .row .dashboard-kpi,
+.cg-page.card {
+  background: #fff; border: 1px solid var(--cg-line);
+  border-radius: var(--cg-radius); box-shadow: var(--cg-shadow);
+}
+.cg-page .dashboard-section-card { padding: 20px 22px; }
+.cg-page > .row .dashboard-kpi-label { color: var(--cg-muted); font-size: .85rem; font-weight: 500; }
+.cg-page > .row .dashboard-kpi-value { color: var(--cg-navy); font-weight: 700; }
+
+/* Headings and links */
+.cg-page .dashboard-section-card .dashboard-section-title { color: var(--cg-navy); font-size: 1rem; font-weight: 600; }
+.cg-page .dashboard-section-card .dashboard-section-divider { border-top: 1px solid var(--cg-line); margin: 12px 0 16px; }
+.cg-page a:not(.btn) { color: var(--cg-navy); font-weight: 500; }
+
+/* Tables */
+.cg-page .table { margin-bottom: 12px; font-size: .875rem; }
+.cg-page .table th {
+  background: var(--cg-soft); color: var(--cg-muted);
+  font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+.cg-page .table th, .cg-page .table td { padding: 11px 12px; border-color: var(--cg-line); }
+
+/* Badges, forms, buttons */
+.cg-badge {
+  display: inline-block; padding: 3px 10px; border: 1px solid var(--cg-line);
+  border-radius: 999px; background: var(--cg-soft); font-size: .78rem; font-weight: 600;
+}
+.cg-page .form-control, .cg-page .form-select { min-height: 38px; border-color: var(--cg-line); border-radius: 8px; font-size: .875rem; }
+.cg-page .btn { min-height: 38px; padding: 7px 16px; border-radius: 8px; font-size: .875rem; font-weight: 500; }
+.cg-page .cg-btn-primary { background: var(--cg-navy); border-color: var(--cg-navy); color: #fff; }
+.cg-page .cg-btn-primary:hover { background: var(--navy-dark, #0a1329); color: #fff; }
+
+@media (max-width: 575.98px) {
+  .cg-page .dashboard-section-card { padding: 16px; }
+}
+
+/* Stat cards */
+.cg-page > .row .cg-stat { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cg-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 8px; }
+.cg-blue { background: #eaf0fb; color: var(--cg-navy); }
+.cg-green { background: #e7f7ee; color: #15803d; }
+.cg-red { background: #fdecec; color: #dc2626; }
+
+/* Cards with a full-width header line */
+.cg-page .dashboard-section-card.cg-flush { padding: 0; overflow: hidden; }
+.cg-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--cg-line); }
+
+/* Lake summary tiles match the other cards */
+.cg-page .dashboard-section-card .dashboard-kpi { border: 1px solid var(--cg-line); border-radius: var(--cg-radius); box-shadow: var(--cg-shadow); }
+
+/* Record tables */
+.cg-page .table-scroll { --table-max-height: 320px; --table-head-bg: var(--cg-soft); }
+.cg-page .cg-flush .table { min-width: 640px; margin: 0; }
+.cg-page .cg-flush .table th:first-child, .cg-page .cg-flush .table td:first-child { padding-left: 20px; }
+.cg-signature { max-width: 140px; max-height: 44px; }
+
+/* Trip filters */
+.cg-muted { color: var(--cg-muted, #6b7280); font-size: .82rem; font-weight: 500; }
+.cg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cg-row + .cg-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--cg-line); }
+.cg-row .form-control, .cg-row .form-select { width: auto; }
+.cg-view { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--cg-soft); border: 1px solid var(--cg-line); }
+.cg-page .cg-view a { padding: 6px 16px; border-radius: 7px; font-size: .85rem; text-decoration: none; }
+.cg-page .cg-view a[aria-current] { background: var(--cg-navy); color: #fff; }
+.cg-page .manifest-slot-row[hidden] { display: none; }
+
+/* Borderless period switch and Open Monitoring button */
+.cg-page .cg-view { border: 0; background: transparent; padding: 0; }
+.cg-page a.btn[href$="/monitoring"] { border: 0; }
+
+/* Notices are view-only for the Coast Guard */
+.cg-shell:not(.cg-notices) .notice-create-btn, .cg-shell:not(.cg-notices) .announcement-action-btn { display: none !important; }
+/* Live / Cached badge, same colors as the passenger page */
+.cg-page .source-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .66rem; font-weight: 600; background: #eef0f3; color: #4b5563; }
+.cg-page .source-badge::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.cg-page .source-badge.live { background: #eaf6ef; color: #146c43; }
+.cg-page .source-badge.cached { background: #fff5da; color: #7a5200; }
+.cg-page .source-badge.manual { background: #e8f0fb; color: #1f4f8f; }
+
+/* Why a trip was cancelled */
+.cg-page .cg-cancel-notice { display: flex; gap: 12px; margin-bottom: 1rem; padding: 14px 16px; border: 1px solid #f3c2c2; border-radius: var(--cg-radius); background: #fef2f2; color: #991b1b; overflow-wrap: anywhere; }
+.cg-page .cg-cancel-notice p { margin: 2px 0 0; }
+.cg-page .cg-cancel-reason { margin-top: 4px; font-size: .82rem; color: #b91c1c; overflow-wrap: anywhere; }
+
+/* Back link, styled like Back to Settings */
+.cg-page a.cg-back { color: #666; font-size: .82rem; font-weight: 400; text-decoration: none; }
+.cg-page a.cg-back:hover { color: var(--cg-navy); }
+.cg-page .cg-cancel-notice { font-size: .82rem; }
+
+/* Open Monitoring: no gray fill on hover */
+.cg-page a.btn[href$="/monitoring"]:hover,
+.cg-page a.btn[href$="/monitoring"]:active { background: transparent; color: var(--cg-navy); }
+
+/* Lake condition cards: same text size as the record tables */
+.cg-page .dashboard-section-card .dashboard-kpi-label,
+.cg-page .dashboard-section-card .dashboard-kpi-sub,
+.cg-page .dashboard-section-card .cg-lake-value { font-size: .875rem; }
+/* One even gap between stacked cards */
+.cg-page > .manifest-detail-card,
+.cg-page > .dashboard-section-card,
+.cg-page > .cs-card,
+.cg-page > .cg-cancel-notice { margin: 0 0 20px !important; }
+.cg-page > .row { margin-bottom: 20px !important; }
+.cg-page > .manifest-detail-card { border: 1px solid var(--cg-line); box-shadow: var(--cg-shadow); }
+.cg-page .manifest-detail-card-body { padding: 20px 22px; }
+.cg-page .cg-head { justify-content: space-between; }
+@media (max-width: 575.98px) { .cg-page .manifest-detail-card-body { padding: 16px; } }
+
+/* Audit record tables */
+.cg-page .cg-flush .table th { white-space: nowrap; }
+.cg-page .cg-flush .table td { vertical-align: middle; }
+.cg-page .cg-flush .table td:last-child, .cg-page .cg-flush .table th:last-child { padding-right: 20px; }
+.cg-page .cg-flush .table-scroll { --table-max-height: 440px; }
+.cg-signature { display: block; width: 140px; height: 48px; object-fit: contain; background: #fff; border: 1px solid var(--cg-line); border-radius: 8px; padding: 2px; }
+.cg-cond dl { display: grid; grid-template-columns: auto minmax(160px, 1fr); gap: 4px 12px; margin: 8px 0 0; font-size: .78rem; }
+.cg-cond dt { color: #6b7280; font-weight: 500; }
+.cg-cond dd { margin: 0; }

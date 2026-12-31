@@ -1,0 +1,54 @@
+{# Shared drawer. mode: 'admin' (User Management) or 'self' (Settings). u: the account, or none when adding. #}
+{% set own = mode == 'self' or (u and u.id == session.user_id) %}
+{% set val = request.form.get %}
+<dialog class="ud" id="udRoot" aria-labelledby="udTitle">
+<form id="udForm" method="post" enctype="multipart/form-data" novalidate {% if error %}data-error{% endif %}
+  action="{% if mode == 'self' %}{{ url_for('settings.update_personal_info') }}{% elif u %}{{ url_for('admin.users', user_id=u.id) }}{% else %}{{ url_for('admin.users') }}{% endif %}">
+  <input type="hidden" name="csrf" value="{{ session.admin_csrf }}">
+  <header><i class="bi bi-person-gear"></i><div><h2 id="udTitle">{{ 'Edit Profile Information' if mode == 'self' else ('Edit User' if u else 'Add User') }}</h2>{% if u %}<small>{{ u.admin_id }}</small>{% endif %}</div>
+    <button type="button" class="ud-btn ud-btn-secondary ud-icon ms-auto" data-ud-close aria-label="Close"><i class="bi bi-x-lg"></i></button></header>
+  <div class="ud-body">
+    {% if error %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endif %}
+    <section><div class="ud-card">
+      <span class="ud-photo">{% if photo %}<img src="{{ url_for('settings.profile_picture', v=photo) if own else url_for('admin.user_photo', user_id=u.id, v=photo) }}" alt="">{% else %}{{ (u.full_name if u else '+')[:1]|upper }}{% endif %}</span>
+      <div><strong>{{ u.full_name if u else 'New user' }}</strong><div class="text-secondary small">{{ (u.email or u.admin_id) if u else '' }}</div>
+        <div class="ud-actions"><input type="file" id="udFile" class="btn-check" name="photo" accept="image/png,image/jpeg,image/webp"><label class="ud-btn ud-btn-secondary" for="udFile"><i class="bi bi-upload"></i>Change photo</label>
+        {% if photo %}<input type="checkbox" id="udRemove" class="btn-check" name="remove_photo" value="1"><label class="ud-btn ud-btn-danger" for="udRemove"><i class="bi bi-trash"></i>Remove photo</label>{% endif %}</div>
+        <div class="small text-danger" data-ud-photo-error></div></div></div>
+      <div class="ud-crop w-100" hidden><canvas width="512" height="512" aria-label="Drag to reposition"></canvas>
+        <label class="small">Zoom <input type="range" class="form-range" min="1" max="3" step="0.01" value="1"></label>
+        <button type="button" class="ud-btn ud-btn-secondary" data-ud-cancel-photo>Cancel upload</button></div>
+    </section>
+    <section class="row g-3"><h3>General information</h3>
+      {% macro field(name, label, value, type='text', max=100, req=false) %}<label class="col-md-6">{{ label }}<input class="form-control" type="{{ type }}" name="{{ name }}" value="{{ value or '' }}" maxlength="{{ max }}" {% if req %}required{% endif %}></label>{% endmacro %}
+      {% if mode == 'self' %}
+        {% set parts = (u.full_name or '').split(' ', 1) %}
+        {{ field('first_name', 'First name', parts[0], max=50, req=true) }}{{ field('last_name', 'Last name', parts[1] if parts|length > 1 else '', max=50, req=true) }}
+        <label class="col-md-6">Email address<input class="form-control" value="{{ u.email or '' }}" disabled><small>Change it from the Settings page (needs verification).</small></label>
+      {% else %}
+        {{ field('full_name', 'Full name', val('full_name', u.full_name if u else ''), req=true) }}
+        <label class="col-md-6">Username<input class="form-control" name="admin_id" value="{{ u.admin_id if u else val('admin_id', '') }}" maxlength="50" required {% if u %}readonly{% endif %}></label>
+        {{ field('email', 'Email address', val('email', u.email if u else ''), 'email', 120) }}
+      {% endif %}
+      {{ field('phone', 'Contact number', val('phone', u.phone if u else ''), 'tel', 30) }}
+    </section>
+    {% if mode == 'admin' %}
+    <section class="row g-3"><h3>Account</h3>
+      {% set role_now = val('role', u.role if u else 'Operator') %}{% set active_now = val('is_active', '0' if u and not u.is_active else '1') %}
+      {% if own %}<input type="hidden" name="role" value="{{ u.role }}"><input type="hidden" name="is_active" value="1"><div class="col-12 small text-secondary">{{ u.role }}. You can’t change your own role or status.</div>
+      {% else %}
+        <label class="col-md-6">Role<select class="form-select" name="role">{% for r in roles %}<option {% if r == role_now %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+        <label class="col-md-6">Account status<select class="form-select" name="is_active"><option value="1">Active</option><option value="0" {% if active_now == '0' %}selected{% endif %}>Inactive</option></select></label>
+      {% endif %}
+      {{ field('password', 'New password (optional)' if u else 'Password', '', 'password', 128, not u) }}
+    </section>
+    {% endif %}
+    {% if u %}<section class="row g-3"><h3>Account details</h3>
+      <div class="col-sm-4"><span class="ud-label">Account ID</span><div class="ud-value">{{ u.id }}</div></div>
+      <div class="col-sm-4"><span class="ud-label">Date created</span><div class="ud-value">{{ u.created_at|ph_time('%b %d, %Y') if u.created_at else 'Not recorded' }}</div></div>
+      {% if mode == 'admin' %}<div class="col-sm-4"><span class="ud-label">Last active</span><div class="ud-value">{{ ph(last[u.id], '%b %d, %Y') if last.get(u.id) else 'Never' }}</div></div>{% else %}<div class="col-sm-4"><span class="ud-label">Role</span><div class="ud-value">{{ u.role }}</div></div>{% endif %}
+    </section>{% endif %}
+  </div>
+  <footer><button type="button" class="ud-btn ud-btn-secondary" data-ud-close>Cancel</button><button class="ud-btn ud-save">Save changes</button></footer>
+</form>
+</dialog>

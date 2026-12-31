@@ -592,7 +592,7 @@ def test_admin_page_uses_notice_terminology_not_deactivate(app):
     admin_client, _ = _admin(app)
     html = admin_client.get("/announcements").data.decode()
 
-    assert "NOTICE MANAGEMENT" in html
+    assert "Notice Management" in html
     assert "Create Notice" in html
     assert "Unpublish" in html
     assert "Deactivate" not in html

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ui.css') }}">{% endblock %}
+{% block content %}
+{% set a = request.args.to_dict() %}
+{% set is_trips = active_page == 'trips' %}
+{% set noun = 'Trips' if is_trips else 'Passengers' %}
+{% set applied = selects|map(attribute=0)|list + ['from', 'to'] %}
+{% set ns = namespace(n=0) %}{% for k in applied %}{% if a.get(k) %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}
+<div class="um um-records{% if not is_trips %} um-fit{% endif %}">
+  <h1>{{ title }}</h1>
+  <p class="sub">{{ 'Manage and monitor ferry trip records.' if is_trips else 'Manage registered passengers and their records.' }}</p>
+  <div class="toolbar d-flex flex-wrap align-items-center gap-2 my-3">
+    <h2 class="h6 mb-0 me-auto fw-bold">{{ title }} <span class="text-secondary" title="Total {{ noun|lower }} found">{{ page.total }}</span></h2>
+    <form class="d-flex flex-wrap gap-3" action="{{ request.path }}">
+      <div class="input-group search"><span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span><input class="form-control" name="q" value="{{ a.q }}" placeholder="{{ search }}" aria-label="{{ search }}"></div>
+      <div class="dropdown">
+        <button type="button" class="btn btn-quiet" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><i class="bi bi-filter" aria-hidden="true"></i> Filters{% if ns.n %} ({{ ns.n }}){% endif %}</button>
+        <div class="dropdown-menu dropdown-menu-end filters p-3">
+          {% for name, blank, options in selects %}<label class="form-label small w-100">{{ {'view':'Records','type':'Passenger type','status':'Status'}[name] }}<select class="form-select" name="{{ name }}"><option value="">{{ blank }}</option>{% for v, label in options %}<option value="{{ v }}" {% if a.get(name) == v %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endfor %}
+          {% for name, label in [('from','From date'),('to','To date')] %}<label class="form-label small w-100">{{ label }}<input class="form-control" type="date" name="{{ name }}" value="{{ a.get(name,'') }}"></label>{% endfor %}
+          <div class="d-flex justify-content-between gap-3 mt-3"><a class="btn btn-quiet" href="{{ request.path }}{% if a.q %}?{{ {'q': a.q}|urlencode }}{% endif %}">Reset filters</a><button class="btn btn-navy">Apply filters</button></div>
+        </div>
+      </div>
+      <button class="btn btn-navy" name="export" value="1"><i class="bi bi-download" aria-hidden="true"></i> Export to Excel</button>
+    </form>
+  </div>
+  <div class="table-responsive" {% if is_trips %}style="--records-width:960px"{% endif %}><table class="table">
+    <thead><tr>{% for h in headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for cells, id in rows %}<tr{% if is_trips %} class="row-link" data-href="{{ url_for('admin.trip_detail', trip_id=id) }}"{% endif %}>{% for c in cells %}{% set h = headers[loop.index0] %}
+      {% if h == 'Name' %}<td data-label="{{ h }}" class="fw-semibold">{{ c }}</td>
+      {% elif h in ['Departure', 'Trip departure', 'Submitted', 'Checked in'] %}<td data-label="{{ h }}" class="nowrap">{% if is_trips %}<a class="text-reset text-decoration-none d-block" href="{{ url_for('admin.trip_detail', trip_id=id) }}" aria-label="View trip departing {{ c }}">{% endif %}{% if c %}{{ c[:12] }}<span class="sub">{{ c[13:] }}</span>{% else %}—{% endif %}{% if is_trips %}</a>{% endif %}</td>
+      {% elif h in ['Status', 'Type', 'Source'] %}<td data-label="{{ h }}">{% if c %}<span class="badge-pill {% if h == 'Status' %}is-{{ c|lower }}{% endif %}">{{ c if is_trips or h == 'Type' else 'Walk-in' if c == 'walkin' else c|replace('_', ' ')|capitalize }}</span>{% else %}—{% endif %}</td>
+      {% elif h in ['Address', 'Route', 'Delay or cancel reason'] %}<td data-label="{{ h }}" class="wrap">{{ c if c else '—' }}</td>
+      {% else %}<td data-label="{{ h }}" class="nowrap {% if h == 'Departure' %}fw-semibold{% endif %}">{{ c if c is not none and c != '' else '—' }}</td>{% endif %}{% endfor %}
+    </tr>
+    {% else %}<tr><td colspan="{{ headers|length }}" class="text-center text-secondary py-5">No records match. <a href="{{ request.path }}">Clear search and filters</a></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if page.pages > 1 %}
+  {% macro link(n) %}{% set x = a.update({'page': n}) %}{{ request.path }}?{{ a|urlencode }}{% endmacro %}
+  <nav aria-label="Pages"><ul class="pagination pagination-sm justify-content-center flex-wrap row-gap-1 mt-3 mb-0">
+    <li class="page-item {% if not page.has_prev %}disabled{% endif %}">{% if page.has_prev %}<a class="page-link" href="{{ link(page.prev_num) }}">Previous</a>{% else %}<span class="page-link">Previous</span>{% endif %}</li>
+    {% for n in page.iter_pages() %}<li class="page-item {% if n == page.page %}active{% endif %}">{% if n %}<a class="page-link" href="{{ link(n) }}" {% if n == page.page %}aria-current="page"{% endif %}>{{ n }}</a>{% else %}<span class="page-link">…</span>{% endif %}</li>{% endfor %}
+    <li class="page-item {% if not page.has_next %}disabled{% endif %}">{% if page.has_next %}<a class="page-link" href="{{ link(page.next_num) }}">Next</a>{% else %}<span class="page-link">Next</span>{% endif %}</li>
+  </ul></nav>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if active_page == 'trips' %}<style>.um tr.row-link{cursor:pointer}.um tr.row-link:hover>td,.um tr.row-link:focus-within>td{background:#f5f7fb}</style>
+<script>
+document.querySelectorAll("tr[data-href]").forEach(function (row) {
+  row.addEventListener("click", function (e) {
+    if (e.target.closest("a") || String(window.getSelection())) return;
+    window.location.href = row.dataset.href;
+  });
+});
+</script>{% endif %}{% if active_page == 'passengers' %}<script src="{{ url_for('static', filename='js/fit-table.js') }}"></script>{% endif %}{% endblock %}

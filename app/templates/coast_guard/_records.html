@@ -1,0 +1,14 @@
+<div class="dashboard-section-card cg-flush mb-4">
+<div class="cg-head"><h5 class="dashboard-section-title">Digital signatures</h5><span class="cg-badge">{{ signatures|length }}</span></div>
+<div class="table-scroll"><table class="table table-hover align-middle">
+<thead><tr><th>Trip</th><th>Signer</th><th>Role</th><th>Signed (PH)</th><th>Signature</th></tr></thead>
+<tbody>{% for s in signatures %}<tr><td><a href="{{ url_for('coast_guard.trip_detail', trip_id=s.trip_id) }}">TRIP-{{ '%06d' % s.trip_id }}</a></td><td>{{ s.signer_name }} ({{ s.signer_account }})</td><td>{{ 'Coast Guard' if s.signer_role == 'CoastGuard' else s.signer_role }}</td><td>{{ s.signed_at|ph_time }}</td><td><img class="cg-signature" src="{{ s.signature_image }}" alt="Signature"></td></tr>
+{% else %}<tr><td colspan="5" class="text-muted py-3"><i class="bi bi-pencil me-2"></i>No signatures recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="dashboard-section-card cg-flush mb-4">
+<div class="cg-head"><h5 class="dashboard-section-title">Administrative overrides</h5><span class="cg-badge">{{ overrides|length }}</span></div>
+<div class="table-scroll"><table class="table table-hover align-middle">
+<thead><tr><th>Reference</th><th>Trip</th><th>Date (PH)</th><th>System</th><th>Human decision</th><th>By</th><th>Reason</th><th>Conditions</th></tr></thead>
+<tbody>{% for o in overrides %}<tr><td>{{ o.reference }}</td><td>TRIP-{{ '%06d' % o.trip_id }}</td><td>{{ o.created_at|ph_time }}</td><td>{{ o.recommendation }}</td><td>{{ o.decision }}</td><td>{{ o.user_name }} ({{ o.user_account }}, {{ o.user_role }})</td><td>{{ o.reason }}</td><td><details class="cg-cond"><summary>View</summary><dl>{% for k, v in o.conditions.items() %}<dt>{{ k|replace('_', ' ')|capitalize }}</dt><dd>{{ (v.message if k == 'advisory' and v else v) or 'Not recorded' }}</dd>{% endfor %}</dl></details></td></tr>
+{% else %}<tr><td colspan="8" class="text-muted py-3"><i class="bi bi-pencil me-2"></i>No overrides recorded.</td></tr>{% endfor %}</tbody>
+</table></div></div>

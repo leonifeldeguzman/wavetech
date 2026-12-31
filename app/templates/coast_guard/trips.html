@@ -1,0 +1,91 @@
+{% extends "coast_guard/base.html" %}
+{% block page_title %}Manifest Management{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ui.css') }}">
+<style>
+.um .cg-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
+.um .cg-chips .form-select{width:auto}
+.um td a,.um td a:hover{text-decoration:none}
+.um .cg-chips button{border:1px solid #d0d5dd;background:#fff;border-radius:99px;padding:6px 14px;font-size:.82rem;color:#0e1a3a}
+.um .cg-chips button[aria-pressed=true]{background:#0e1a3a;border-color:#0e1a3a;color:#fff}
+.um .sig{display:inline-block;border-radius:99px;padding:3px 11px;font-size:.74rem;font-weight:600;white-space:nowrap}
+.um .sig-needs{background:#fff1d6;color:#8a4b00}.um .sig-waiting{background:#eef0f3;color:#4b5563}
+.um .sig-signed{background:#e7f8ef;color:#12704a}.um .sig-none{color:#98a2b3}
+.um tbody tr[data-href]{cursor:pointer}
+.um td img{width:120px;height:40px;object-fit:contain;display:block}
+</style>
+<div class="cg-page"><div class="um um-records">
+  <h1>Trip Manifests</h1>
+  <p class="sub">Review trips and sign the ones waiting for you.</p>
+  <div class="cg-row">
+    <nav class="cg-view" aria-label="Show trips by">
+      {% for key, text in [('all', 'All trips'), ('day', 'Day'), ('month', 'Month'), ('year', 'Year')] %}<a href="{{ url_for('coast_guard.trips', view=key, date=day) }}" {% if view == key and not ref %}aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
+    </nav>
+    <form method="get" class="ms-auto d-flex gap-2"><input name="ref" value="{{ ref }}" class="form-control" placeholder="Trip ID or booking ref" aria-label="Find a trip"><button class="btn cg-btn-primary">Search</button></form>
+  </div>
+  {% if view != 'all' or ref %}
+  <div class="cg-row">
+    {% if view != 'all' and not ref %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('coast_guard.trips', view=view, date=prev_date) }}" aria-label="Previous {{ view }}"><i class="bi bi-chevron-left"></i></a>
+    <form method="get" class="d-flex gap-2"><input type="hidden" name="view" value="{{ view }}">
+      {% if view == 'day' %}<input type="date" name="date" value="{{ day }}" class="form-control" aria-label="Date" onchange="this.form.submit()">{% endif %}
+      {% if view == 'month' %}<select name="m" class="form-select" aria-label="Month" onchange="this.form.submit()">{% for n, name in months %}<option value="{{ n }}" {{ 'selected' if n == selected.month }}>{{ name }}</option>{% endfor %}</select>{% endif %}
+      {% if view != 'day' %}<select name="y" class="form-select" aria-label="Year" onchange="this.form.submit()">{% for y in years %}<option {{ 'selected' if y == selected.year }}>{{ y }}</option>{% endfor %}</select>{% endif %}
+    </form>
+    <a class="btn btn-outline-secondary" href="{{ url_for('coast_guard.trips', view=view, date=next_date) }}" aria-label="Next {{ view }}"><i class="bi bi-chevron-right"></i></a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('coast_guard.trips', view=view) }}">{{ {'day': 'Today', 'month': 'This month', 'year': 'This year'}[view] }}</a>
+    {% elif ref %}<a class="btn btn-outline-secondary" href="{{ url_for('coast_guard.trips') }}">Clear search</a>{% endif %}
+  </div>
+
+  {% endif %}
+  <div class="cg-chips" role="group" aria-label="Filter by signature">
+    {% for key, text in [('all','All'), ('needs','Needs my signature'), ('waiting','Waiting for operator'), ('signed','Signed')] %}
+    <button type="button" data-sig="{{ key }}" aria-pressed="{{ 'true' if key == 'all' else 'false' }}">{{ text }} ({{ slots|length if key == 'all' else signing.values()|selectattr(0, 'equalto', key)|list|length }})</button>
+    {% endfor %}
+    <label class="ms-auto mb-0 d-flex align-items-center gap-2 cg-muted">Status
+      <select id="statusFilter" class="form-select">{% for f in ['All', 'Open', 'Full', 'Unassigned', 'Delayed', 'Cancelled', 'Expired', 'Departed'] %}<option value="{{ f|lower }}">{{ f }}</option>{% endfor %}</select></label>
+  </div>
+  <h2 class="h6 fw-bold mb-2">{% if ref %}Search results for “{{ ref }}”{% else %}Trips for {{ label }}{% endif %}</h2>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Departure</th><th>Trip</th><th>Route</th><th>Boat</th><th>Operator</th><th>Trip status</th><th>Signature status</th><th>Your signature</th></tr></thead>
+    <tbody>
+    {% for t in slots %}{% set key, sig = signing[t.id] %}{% set url = url_for('coast_guard.trip_detail', trip_id=t.id) %}
+    <tr data-href="{{ url }}" data-state="{{ states[t.id]|lower }}" data-sig="{{ key }}">
+      <td class="nowrap fw-semibold">{{ t.departure_time.strftime('%b %d, %Y') }}<span class="sub d-block">{{ t.departure_time.strftime('%I:%M %p') }}</span></td>
+      <td class="nowrap"><a href="{{ url }}">TRIP-{{ '%06d' % t.id }}</a></td>
+      <td>{{ t.route_origin }} to {{ t.route_destination }}</td>
+      <td>{{ t.boat.name if t.boat else '—' }}</td>
+      <td>{{ t.operator_name or '—' }}</td>
+      <td><span class="badge-pill is-{{ states[t.id]|lower }}">{{ states[t.id] }}</span>{% if t.status == 'Cancelled' %}<span class="sub d-block">{{ t.cancel_reason or 'No reason recorded.' }}</span>{% endif %}</td>
+      <td><span class="sig sig-{{ key }}">{{ {'needs':'Needs your signature', 'waiting':'Waiting for operator', 'signed':'Signed', 'none':'Not required'}[key] }}</span></td>
+      <td>{% if sig %}<img src="{{ sig.signature_image }}" alt="Signature of {{ sig.signer_name }}"><span class="sub">{{ sig.signer_name }}, {{ sig.signed_at|ph_time }}</span>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+    <tr id="noRows" {% if slots %}hidden{% endif %}><td colspan="8" class="text-center text-secondary py-5">No trips match these filters.</td></tr>
+    </tbody>
+  </table></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+  var rows = document.querySelectorAll("tr[data-href]"), chips = document.querySelectorAll("[data-sig][type=button]");
+  var status = document.getElementById("statusFilter"), sig = "all";
+  function apply() {
+    var shown = 0;
+    rows.forEach(function (r) {
+      r.hidden = (sig !== "all" && r.dataset.sig !== sig) || (status.value !== "all" && r.dataset.state !== status.value);
+      if (!r.hidden) shown++;
+    });
+    document.getElementById("noRows").hidden = shown > 0;
+  }
+  status.onchange = apply;
+  chips.forEach(function (c) { c.onclick = function () {
+    sig = c.dataset.sig;
+    chips.forEach(function (o) { o.setAttribute("aria-pressed", o === c); });
+    apply();
+  }; });
+  rows.forEach(function (r) { r.onclick = function (e) {
+    if (!e.target.closest("a")) window.location.href = r.dataset.href;
+  }; });
+})();
+</script>{% endblock %}

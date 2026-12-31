@@ -6,6 +6,9 @@
 
 
 {% block content %}
+{% if session.get('role') == 'Admin' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/overview.css') }}">
+{% endif %}
 
 
 <style>
@@ -35,6 +38,10 @@
 
 <div class="dashboard-page">
 
+    {# Admins get the new overview; every other role keeps the original cards #}
+    {% if session.get('role') == 'Admin' %}
+    {% include "dashboard/_overview.html" %}
+    {% else %}
     <!-- =====================================================
          KPI CARDS
          ===================================================== -->
@@ -151,10 +158,9 @@
         </div>
 
     </div>
+    {% endif %}
 
-    
-
-
+    {% if session.get('role') != 'Admin' %}
     <!-- =====================================================
          SCHEDULING DECISION-SUPPORT
          ===================================================== -->
@@ -711,6 +717,7 @@
         </div>
 
     </div>
+    {% endif %}
 
 </div>
 
@@ -719,6 +726,10 @@
 
 
 {% block scripts %}
+{% if session.get('role') == 'Admin' %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/overview.js') }}"></script>
+{% endif %}
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {

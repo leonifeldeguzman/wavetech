@@ -1,0 +1,70 @@
+<div class="ov" id="overview" data-base="{{ url_for('dashboard.index') }}/data/">
+  <header class="ov-head">
+    <div>
+      <h2>Welcome Back, {{ 'Admin' if session.get('role') == 'Admin' else session.get('full_name') }}!</h2>
+      <p>Passengers, boat trips, lake conditions and notices for Laguna Lake operations.</p>
+    </div>
+    <div class="ov-tools">
+      <input type="search" id="ov-search" class="form-control" placeholder="Search recent records" aria-label="Search recent records">
+      <button class="btn ov-btn" id="ov-refresh"><i class="bi bi-arrow-clockwise"></i> Refresh Data</button>
+    </div>
+  </header>
+
+  <section class="ov-cards" data-part="summary">
+    {% for key, title in [('passengers','Total Registered Passengers'), ('trips','Total Recorded Trips'), ('label','Lake Monitoring Status'), ('notices','Published Notices')] %}
+    <article class="ov-panel"><h3>{{ title }}</h3><strong id="ov-{{ key }}"{% if key == 'label' %} class="{{ safety_status }}"{% endif %}>{{ safety_label|title if key == 'label' else '…' }}</strong><p id="ov-{{ key }}-note">Loading</p></article>
+    {% endfor %}
+  </section>
+
+  <div class="ov-grid">
+    <div class="ov-col">
+    <section class="ov-panel" data-part="analytics">
+      <div class="ov-bar"><h3>Passenger and trip activity</h3>
+        <select id="ov-range" class="form-select" aria-label="Date range">
+          <option value="30d">Last 30 days</option><option value="12m">Monthly, last 12 months</option>
+          <option value="years">Yearly</option><option value="custom">Custom dates</option>
+        </select>
+      </div>
+      <div class="ov-bar" id="ov-custom" hidden><input type="date" id="ov-from" class="form-control" aria-label="From"><input type="date" id="ov-to" class="form-control" aria-label="To"><button class="btn ov-btn" id="ov-apply">Apply</button></div>
+      <p class="ov-state" role="status"></p>
+      <div class="ov-chart"><canvas id="ov-activity-chart" aria-label="Passengers, registrations and trips over time"></canvas></div>
+    </section>
+
+    <section class="ov-panel" data-part="records">
+      <div class="ov-bar"><h3>Recent records</h3>
+        <select id="ov-kind" class="form-select" aria-label="Record type"><option value="passengers">Passenger Records</option><option value="trips">Trip Records</option></select>
+        <select id="ov-status" class="form-select" aria-label="Filter by status"></select>
+      </div>
+      <p class="ov-state" role="status"></p>
+      <div class="table-responsive"><table class="table ov-table"><thead id="ov-thead"></thead><tbody id="ov-tbody"></tbody></table></div>
+      <div class="ov-bar"><span id="ov-page-info"></span><button class="btn ov-btn" id="ov-prev">Previous</button><button class="btn ov-btn" id="ov-next">Next</button></div>
+    </section>
+
+    </div>
+    <div class="ov-col">
+    <section class="ov-panel" data-part="lake">
+      <div class="ov-bar"><h3>Lake monitoring</h3>
+        <select id="ov-metric" class="form-select" aria-label="Measurement"><option value="water">Water level (m)</option><option value="wind">Wind speed (km/h)</option></select>
+        <select id="ov-days" class="form-select" aria-label="History length"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
+      </div>
+      <p class="ov-state" role="status"></p>
+      <dl class="ov-now" id="ov-current"></dl>
+      <div class="ov-chart ov-chart-small"><canvas id="ov-lake-chart" aria-label="Daily average history"></canvas></div>
+      <h4>Latest records</h4><ul class="ov-list" id="ov-updates"></ul>
+      <a href="{{ url_for('monitoring.index') }}">Open Lake Monitoring</a>
+    </section>
+
+    </div>
+    <div class="ov-side" data-part="feed">
+      <section class="ov-panel"><div class="ov-bar"><h3>Recent notices</h3><a href="{{ url_for('announcements.index') }}">View all</a></div><p class="ov-state" role="status"></p><ul class="ov-list" id="ov-notice-list"></ul></section>
+      <section class="ov-panel"><h3>Recent activities</h3><ul class="ov-list" id="ov-activity"></ul></section>
+    </div>
+  </div>
+
+  <div class="modal fade" id="ov-modal" tabindex="-1" aria-labelledby="ov-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="ov-modal-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><dl id="ov-modal-body" class="ov-details"></dl><a id="ov-modal-link" class="btn ov-btn">Open full trip record</a></div>
+    </div></div>
+  </div>
+</div>

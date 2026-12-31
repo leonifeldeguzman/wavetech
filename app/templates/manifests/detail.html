@@ -1158,6 +1158,7 @@ select.dt-source {
     </div>
 </div>
 {% else %}
+{% include "contracts/_signing.html" %}
 <div class="manifest-detail-card manifest-confirm-card">
 
     <form
@@ -1188,6 +1189,12 @@ select.dt-source {
 
             </div>
 
+            {% set rec = dss_recommendation() %}
+            {% if rec != 'Proceed' %}
+            <div class="dep-reason"><label class="dep-override" for="overrideReason">System recommendation: <b>{{ rec }}</b>. Reason for departing anyway (required):</label>
+            <textarea class="form-control mb-2" id="overrideReason" name="override_reason" maxlength="500" required></textarea></div>
+            {% endif %}
+
             {% if conditions_unavailable %}
             <!-- No usable condition reading (same source as the overall
                  condition indicator): the operator must check by hand. -->
@@ -1208,7 +1215,8 @@ select.dt-source {
                 </a>
 
 
-                                <span
+                                {% if contract_status(trip).cleared %}
+<span
                     class="manifest-confirm-wrap"
                     id="confirmDepartureWrap"
                     title="Tick the audit confirmation to continue."
@@ -1220,9 +1228,14 @@ select.dt-source {
                         disabled
                     >
                         <i class="bi bi-check-lg"></i>
-                        Confirm Departure
+                        Depart Boat
                     </button>
                 </span>
+{% else %}
+<button type="button" class="manifest-confirm-btn" disabled title="Both contract signatures are required.">
+    <i class="bi bi-lock"></i> Depart Boat
+</button>
+{% endif %}
 
             </div>
 

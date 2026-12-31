@@ -903,3 +903,5 @@ nav.d-lg-flex .sidebar-brand {
     font-size: 0.92rem;
     line-height: 1.4;
 }
+/* No underline on buttons or button-like links */
+.btn:hover, a[class*="btn"]:hover, .activity-back-settings:hover, .cg-shell a:hover { text-decoration: none !important; }

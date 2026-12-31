@@ -122,11 +122,8 @@ def test_dashboard_page_shows_same_condition_in_both_places(
     with patch(WATER, return_value=_water(level)), patch(WEATHER, return_value=weather):
         html = admin_client.get(f"/dashboard?trip_id={trip_id}").get_data(as_text=True)
 
-    # Anchor on the KPI label element: "Advisory Status" also appears in a CSS
-    # comment at the top of the page.
-    kpi = re.search(
-        r'dashboard-kpi-label">\s*Advisory Status(.*?)dashboard-kpi-sub', html, re.S
-    ).group(1)
+    # The Lake Monitoring Status card value.
+    kpi = re.search(r'id="ov-label"[^>]*>(.*?)</strong>', html, re.S).group(1)
     assert overall.upper() in kpi.upper()
     assert recommendation in html
     # Decision Support "Overall Safety" badge shows the same word.

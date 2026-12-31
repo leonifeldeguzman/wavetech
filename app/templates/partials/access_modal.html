@@ -1,0 +1,26 @@
+{# Centred "Edit User Access" modal. Posts to the existing user route. #}
+{% set own = edit.id == session.user_id %}
+<div class="modal fade ua" id="uaModal" tabindex="-1" aria-labelledby="uaTitle" data-bs-backdrop="static">
+<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+<form class="modal-content" method="post" action="{{ url_for('admin.users', user_id=edit.id) }}">
+  {% for n in ['full_name', 'email', 'phone'] %}<input type="hidden" name="{{ n }}" value="{{ edit[n] or '' }}">{% endfor %}
+  <input type="hidden" name="csrf" value="{{ session.admin_csrf }}"><input type="hidden" name="has_permissions" value="1"><input type="hidden" name="perm" value="{{ perms.MARK }}">
+  <div class="modal-header align-items-start"><div><h2 class="modal-title" id="uaTitle">Edit User Access</h2><p>Manage this user’s role and permissions.</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <div class="alert alert-danger py-2" role="alert" hidden></div>
+    <div class="ua-user"><span class="avatar">{% if photos.get(edit.id) %}<img src="{{ url_for('admin.user_photo', user_id=edit.id, v=photos[edit.id]) }}" alt="" onerror="this.replaceWith('{{ edit.full_name[:1]|upper }}')">{% else %}{{ edit.full_name[:1]|upper }}{% endif %}</span>
+      <div><strong>{{ edit.full_name }}</strong><div>{{ edit.email or edit.admin_id }} · {{ edit.role }}</div></div></div>
+    {% if own %}<input type="hidden" name="role" value="{{ edit.role }}"><input type="hidden" name="is_active" value="1"><p class="ua-note">You can’t change your own role or status.</p>
+    {% else %}<div class="row g-3 mb-3">
+      <label class="col-sm-6">Role<select class="form-select" name="role" data-was="{{ edit.role }}">{% for r in roles %}<option {% if r == edit.role %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+      <label class="col-sm-6">Account status<select class="form-select" name="is_active"><option value="1">Active</option><option value="0" {% if not edit.is_active %}selected{% endif %}>Inactive</option></select></label></div>{% endif %}
+    <p class="ua-note" data-ua-reset hidden>Saving a new role resets permissions to that role’s defaults.</p>
+    <fieldset>{% for title, keys in [('Operations', ['manifests', 'readings', 'announcements']), ('Records and audit', ['audit_records', 'audit_logs', 'passenger_records', 'trip_records']), ('Settings', ['thresholds', 'system_settings'])] %}
+      <h3>{{ title }}</h3>
+      {% for k in keys %}
+      <label class="ua-perm"><span>{{ perms.PERMISSIONS[k][0] }}</span>
+        <span class="form-switch"><input class="form-check-input" type="checkbox" role="switch" name="perm" value="{{ k }}" {% if perms.has(edit, k) %}checked{% endif %}></span></label>
+      {% endfor %}{% endfor %}</fieldset>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn ud-save" disabled>Save changes</button></div>
+</form></div></div>

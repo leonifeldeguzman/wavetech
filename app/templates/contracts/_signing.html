@@ -1,0 +1,170 @@
+{% set c = contract_status(trip) %}
+{% set me = current_signer_role() %}
+{% set closed = trip.status in ['Cancelled', 'Departed'] %}
+<style>
+.cs-card{background:#fff;border:1px solid #e7e9ee;border-radius:18px;padding:24px;margin:20px 0;box-shadow:0 1px 3px #1018280a}
+.cs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.cs-top h6{margin:0;font-size:1.05rem;font-weight:600}
+.cs-pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.cs-ok{background:#e7f8ef;color:#12704a}.cs-wait{background:#fff5da;color:#8a5a00}
+.cs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.cs-row{display:flex;align-items:center;gap:14px;border:1px solid #e7e9ee;border-radius:14px;padding:16px;flex-wrap:wrap}
+.cs-row.is-signed{border-color:#bfe8d3;background:#f8fdfa}
+.cs-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#f2f4f7;color:#667085;font-size:1.2rem}
+.is-signed .cs-icon{background:#d8f3e5;color:#12704a}
+.cs-who{flex:1;min-width:140px}.cs-who strong{display:block;font-weight:600}.cs-who small{color:#667085}
+.cs-note{display:flex;gap:12px;border-radius:14px;padding:14px 16px;margin-top:16px;font-size:.875rem}
+.cs-actions{display:flex;justify-content:flex-end;margin-top:16px;color:#667085;font-size:.875rem}
+.cs-actions .btn{border-radius:12px;padding:10px 20px;font-weight:600}
+@media(max-width:480px){.cs-card{padding:16px}.cs-actions .btn{width:100%}}
+.cs-dlg{width:min(580px,94vw);max-height:92vh;font-size:.95rem;border:0;border-radius:26px;padding:0;box-shadow:0 8px 30px #0002;color:#262626}
+.cs-dlg::backdrop{background:#0006}
+.cs-in{padding:20px 26px}.cs-head,.cs-tools,.cs-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cs-head h5{margin:0 auto 0 0;font-weight:600;font-size:1.2rem}
+.cs-dlg button{border:0;background:none;color:#737373;border-radius:10px;padding:7px 10px}
+.cs-pad{background:#f9f9f9;border-radius:14px;margin:14px -10px 12px;padding:6px 10px}
+.cs-pad canvas{width:100%;aspect-ratio:3/1;touch-action:none;cursor:crosshair;display:block}
+.cs-agree{border:1px solid #eee;border-radius:12px;overflow:hidden;margin:12px 0 18px}
+.cs-agree label{display:flex;gap:14px;padding:15px 16px;line-height:1.45}
+.cs-agree .form-check-input{width:38px;min-width:38px;height:22px}
+.cs-warn{background:#fff0f3;color:#7a0c22;padding:11px 16px}
+.cs-foot{gap:6px}
+.cs-foot .cs-manage{margin-right:auto}
+.cs-dlg .cs-link{padding:0;color:#262626;text-decoration:underline}
+.cs-dlg .cs-cancel{background:#f5f5f5;color:#262626;padding:11px 18px}
+.cs-dlg .cs-sign{background:#2a2a2a;color:#fff;padding:11px 18px}
+@media(max-width:480px){.cs-in{padding:12px}.cs-pad{margin-inline:-2px}}
+</style>
+
+<div class="cs-card">
+  <div class="cs-top">
+    <h6>Contract Signing Status</h6>
+    <span class="cs-pill {{ 'cs-ok' if c.cleared else 'cs-wait' }}">{{ 2 - c.missing|length }} of 2 signed</span>
+  </div>
+  <div class="cs-grid">
+  {% for label, icon, sig in [('Boat Operator', 'bi-person-badge', c.operator), ('Coast Guard', 'bi-shield-check', c.coast_guard)] %}
+    <div class="cs-row {{ 'is-signed' if sig }}">
+      <span class="cs-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+      <span class="cs-who"><strong>{{ label }}</strong>
+        <small>{% if sig %}{{ sig.signer_name }}<br>{{ sig.signed_at|ph_time }}{% else %}Waiting for signature{% endif %}</small></span>
+      {% if sig %}<span class="cs-pill cs-ok"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Signed</span>
+      {% else %}<span class="cs-pill cs-wait"><i class="bi bi-clock" aria-hidden="true"></i> Pending</span>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <div class="cs-note {{ 'cs-ok' if c.cleared else 'cs-wait' }}" role="status">
+    <i class="bi {{ 'bi-check-circle-fill' if c.cleared else 'bi-exclamation-circle-fill' }}" aria-hidden="true"></i>
+    <div>{{ c.message }}{% if c.missing %} <strong>Missing: {{ c.missing|join(' and ') }}.</strong>{% endif %}</div>
+  </div>
+  {% if not closed and me and ((me == 'Operator' and not c.operator) or (me == 'CoastGuard' and not c.coast_guard)) %}
+  <div class="cs-actions">
+    {% if me == 'CoastGuard' and not c.operator %}You can sign after the Boat Operator has signed.
+    {% else %}<button type="button" class="btn btn-dark" id="csOpen">Sign the Contract</button>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<dialog class="cs-dlg" id="csDialog" aria-labelledby="csTitle"
+        data-sign="{{ url_for('contracts.sign', trip_id=trip.id) }}"
+        data-saved="{{ url_for('contracts.saved_signature') }}"
+        data-csrf="{{ contract_csrf() }}" data-contract="{{ c.id }}">
+ <div class="cs-in">
+  <div class="cs-head"><h5 id="csTitle">Sign the Contract</h5><small class="text-muted">ESC</small>
+    <button type="button" data-close aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+  <div class="cs-pad">
+    <canvas width="900" height="300" id="csPad" aria-label="Signature drawing area"></canvas>
+    <div class="cs-tools">
+      <button type="button" id="csBack"><i class="bi bi-arrow-return-left"></i> Back</button>
+      <button type="button" id="csClear"><i class="bi bi-eraser"></i> Clear</button>
+      <button type="button" id="csSave" class="ms-auto">Save signature</button>
+    </div>
+  </div>
+  <p class="text-muted mb-1">{% if me == 'Operator' %}This contract will be signed by you and sent to the Coast Guard.{% else %}Your signature completes this contract.{% endif %}</p>
+  <button type="button" class="cs-link" id="csTermsOpen" aria-haspopup="dialog">Read the contract terms</button>
+  <div class="cs-agree">
+    <label><span class="form-check form-switch p-0"><input class="form-check-input m-0" type="checkbox" id="csAgree"></span>
+      <span>By signing, I confirm that I have read and therefore agree to all contractual terms, which become legally binding.</span></label>
+    <div class="cs-warn" id="csWarn" role="alert" hidden></div>
+  </div>
+  <div class="cs-foot">
+    <button type="button" class="cs-manage" id="csManage"><i class="bi bi-pen"></i> Manage signatures</button>
+    <button type="button" class="cs-cancel" data-close>Cancel</button>
+    <button type="button" class="cs-sign" id="csSign">Sign the Contract</button>
+  </div>
+  <div id="csSaved" class="mt-2" hidden>
+    <button type="button" id="csUse">Use saved signature</button>
+    <button type="button" id="csDelete">Delete saved signature</button>
+  </div>
+ </div>
+</dialog>
+<dialog class="cs-dlg" id="csTerms" aria-labelledby="csTermsTitle">
+ <div class="cs-in">
+  <div class="cs-head"><h5 id="csTermsTitle">Contract terms</h5>
+    <button type="button" data-terms-close aria-label="Close terms"><i class="bi bi-x-lg"></i></button></div>
+  <p class="text-muted mt-2">Version {{ contract_version }}</p>
+  <p>Trip {{ '%06d' % trip.id }}, {{ trip.boat.name if trip.boat else 'no boat' }}, operator {{ trip.operator_name }}. {{ trip.route_origin }} to {{ trip.route_destination }}.</p>
+  <ol>{% for term in contract_terms %}<li class="mb-2">{{ term }}</li>{% endfor %}</ol>
+  <div class="text-end"><button type="button" class="cs-sign" data-terms-close>Close</button></div>
+ </div>
+</dialog>
+<script>
+(function () {
+  var d = document.getElementById("csDialog"), open = document.getElementById("csOpen");
+  if (!open) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = $("csPad"), x = pad.getContext("2d"), history = [], down = false, saved = null;
+  x.lineWidth = 4; x.lineCap = x.lineJoin = "round";
+  function warn(text) { $("csWarn").textContent = text; $("csWarn").hidden = !text; }
+  function at(e) { var r = pad.getBoundingClientRect();
+    return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; }
+  function snapshot() { history.push(x.getImageData(0, 0, pad.width, pad.height)); }
+  function wipe() { x.clearRect(0, 0, pad.width, pad.height); }
+  function blank() { return !x.getImageData(0, 0, pad.width, pad.height).data.some(Boolean); }
+  pad.onpointerdown = function (e) { snapshot(); down = true; pad.setPointerCapture(e.pointerId);
+    var p = at(e); x.beginPath(); x.moveTo(p[0], p[1]); };
+  pad.onpointermove = function (e) { if (down) { var p = at(e); x.lineTo(p[0], p[1]); x.stroke(); } };
+  pad.onpointerup = pad.onpointercancel = function () { down = false; };
+  function call(url, method, body) {
+    return fetch(url, {method: method, credentials: "same-origin",
+      headers: {"Content-Type": "application/json", "X-CSRF": d.dataset.csrf},
+      body: body && JSON.stringify(body)}).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || "Could not save. Reload the page and try again.");
+          return j; }); });
+  }
+  function fail(e) { warn(e.message); }
+  open.onclick = function () { d.showModal(); };
+  d.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = function () { d.close(); }; });
+  $("csTermsOpen").onclick = function () { $("csTerms").showModal(); };
+  document.querySelectorAll("[data-terms-close]").forEach(function (b) { b.onclick = function () { $("csTerms").close(); }; });
+  $("csBack").onclick = function () { if (history.length) x.putImageData(history.pop(), 0, 0); };
+  $("csClear").onclick = function () { snapshot(); wipe(); };
+  $("csAgree").onchange = function () { warn(""); };
+  $("csSave").onclick = function () {
+    call(d.dataset.saved, "POST", {signature: pad.toDataURL()})
+      .then(function () { warn(""); $("csSave").textContent = "Signature saved"; }).catch(fail);
+  };
+  $("csManage").onclick = function () {
+    call(d.dataset.saved, "GET").then(function (j) {
+      saved = j.signature; $("csSaved").hidden = !saved;
+      warn(saved ? "" : "You have no saved signature yet. Draw one, then choose Save signature.");
+    }).catch(fail);
+  };
+  $("csUse").onclick = function () {
+    var img = new Image();
+    img.onload = function () { snapshot(); wipe(); x.drawImage(img, 0, 0, pad.width, pad.height); };
+    img.src = saved;
+  };
+  $("csDelete").onclick = function () {
+    call(d.dataset.saved, "DELETE").then(function () { saved = null; $("csSaved").hidden = true; }).catch(fail);
+  };
+  $("csSign").onclick = function () {
+    if (!$("csAgree").checked) return warn("Please confirm that you agree to all terms before signing.");
+    if (blank()) return warn("Draw your signature before signing.");
+    $("csSign").disabled = true;
+    call(d.dataset.sign, "POST", {contract_id: d.dataset.contract, agreed: true, signature: pad.toDataURL()})
+      .then(function () { location.reload(); })
+      .catch(function (e) { $("csSign").disabled = false; fail(e); });
+  };
+})();
+</script>

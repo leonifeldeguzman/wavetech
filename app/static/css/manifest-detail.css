@@ -2105,3 +2105,45 @@
     .wk-left { justify-content: space-between; }
 
 }
+
+/* Departure confirmation: link and footer on the trip manifest, and the signature page */
+.dep-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:0 16px; border-radius:8px; border:1px solid #d0d5dd; background:#fff; color:#0e1a3a; font-size:.85rem; font-weight:600; text-decoration:none; }
+.dep-btn:hover { background:#f2f4f7; color:#0e1a3a; }
+.dep-btn-navy, .dep-btn-navy:hover { background:#0e1a3a; border-color:#0e1a3a; color:#fff; }
+.dep-btn:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }
+.dep-link { display:flex; justify-content:flex-end; margin-bottom:12px; }
+
+.manifest-detail-page .dep-override { display:block; margin-bottom:6px; color:#475467; font-size:.85rem; text-align:left; }
+.manifest-detail-page .dep-override b { display:inline-block; margin-left:4px; padding:2px 10px; border:1px solid #fedf89; border-radius:20px; background:#fffaeb; color:#93540a; font-size:.75rem; }
+.manifest-detail-page #overrideReason { min-height:84px; margin:0 !important; padding:10px 12px; border:1px solid #d0d5dd; border-radius:10px; font-size:.85rem; }
+.manifest-detail-page #overrideReason:focus { border-color:#0e1a3a; box-shadow:0 0 0 3px rgba(14,26,58,.15); }
+.manifest-detail-page .manifest-confirm-card .manifest-condition-warning { display:flex; align-items:center; gap:10px; padding:10px 14px; margin-bottom:16px; border:1px solid #fedf89; border-radius:10px; background:#fffaeb; color:#93540a; font-size:.85rem; font-weight:500; align-self:stretch; width:100%; text-align:left; }
+
+.dep-card { max-width:640px; margin:0 auto; padding:12px; background:#fff; border:1px solid #eaecf0; border-radius:24px; box-shadow:0 4px 16px rgba(16,24,40,.07); color:#0e1a3a; }
+.dep-head { display:flex; justify-content:space-between; align-items:flex-start; padding:12px 16px 16px; }
+.dep-head h2 { margin:0; font-size:1.2rem; font-weight:700; }
+.dep-head p { margin:2px 0 0; color:#667085; font-size:.8rem; }
+.dep-close { display:flex; align-items:center; gap:10px; }
+.dep-close kbd { padding:3px 7px; border-radius:6px; background:#f2f4f7; color:#667085; font-size:.68rem; font-weight:600; }
+.dep-close a { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; color:#667085; }
+.dep-close a:hover { background:#f2f4f7; color:#0e1a3a; }
+.dep-pad { position:relative; background:#f7f8fa; border-radius:18px; padding:8px; }
+.dep-pad canvas, .dep-pad img { display:block; width:100%; height:auto; touch-action:none; cursor:crosshair; }
+.dep-pad img { cursor:default; }
+.dep-hint { position:absolute; top:40%; left:0; right:0; text-align:center; color:#98a2b3; font-size:.9rem; pointer-events:none; }
+.dep-tools { display:flex; gap:8px; }
+.dep-tools button { display:inline-flex; gap:6px; align-items:center; padding:8px 12px; border:0; border-radius:8px; background:transparent; color:#475467; font-size:.85rem; font-weight:500; }
+.dep-tools button:hover:not(:disabled) { background:#eaecf0; }
+.dep-tools button:disabled { opacity:.45; }
+.dep-note { margin:16px; color:#667085; font-size:.85rem; }
+.dep-agree { margin:0 16px; border:1px solid #eaecf0; border-radius:16px; overflow:hidden; }
+.dep-agree .form-switch { display:flex; gap:14px; align-items:flex-start; margin:0; padding:18px; }
+.dep-agree .form-check-input { flex-shrink:0; float:none; margin:2px 0 0; width:38px; height:22px; cursor:pointer; }
+.dep-agree .form-check-input:checked { background-color:#0e1a3a; border-color:#0e1a3a; }
+.dep-agree label { font-size:.9rem; line-height:1.5; }
+.dep-warn { display:flex; gap:10px; align-items:center; padding:12px 18px; background:#fef1f3; color:#8a1028; font-size:.85rem; font-weight:600; }
+.dep-warn[hidden] { display:none; }
+.dep-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; padding:20px 16px 8px; }
+.dep-actions .dep-btn { min-height:44px; padding:0 22px; border-radius:12px; }
+.dep-actions .dep-btn-soft { background:#f2f4f7; border-color:#f2f4f7; }
+.dep-card button:focus-visible, .dep-close a:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }

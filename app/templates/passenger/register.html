@@ -921,6 +921,13 @@ var mode = "solo", maxParty = MAX_PARTY, trip = null;
           else { showError(err, d.message || "Unable to complete registration."); }
           allowRetry(); return;
         }
+        // A 4xx refusal (other than a timeout) happens before anything is saved.
+        if (res.status >= 400 && res.status < 500 && res.status !== 408) {
+          showError(err, res.status === 403
+            ? "You're signed in with a staff account that can't register passengers. Log out or use a private window, then try again. Nothing was saved."
+            : "Your registration was not sent. Reload the page and try again.");
+          allowRetry(); return;
+        }
         // Not JSON, or an unexpected shape (proxy/gateway error, redirect to a login page...)
         holdAsUncertain();
       })

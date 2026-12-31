@@ -1,0 +1,38 @@
+{% extends "coast_guard/base.html" %}
+{% block page_title %}Coast Guard Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-page cg-page">
+<div class="row g-3 mb-4">{% for label, n in counts.items() %}{% set icon, tone = [('bi-water','blue'),('bi-calendar-event','blue'),('bi-check-circle','green'),('bi-exclamation-triangle','red')][loop.index0] %}<div class="col-6 col-lg-3"><div class="dashboard-kpi cg-stat h-100"><div><div class="dashboard-kpi-label">{{ label }}</div><div class="dashboard-kpi-value">{{ n }}</div></div><span class="cg-icon cg-{{ tone }}"><i class="bi {{ icon }}" aria-hidden="true"></i></span></div></div>{% endfor %}</div>
+<div class="dashboard-section-card cg-flush mb-4">
+<div class="cg-head"><h5 class="dashboard-section-title mb-0">Pending signatures</h5><span class="cg-badge">{{ pending_sign|selectattr(1)|list|length }} ready for you</span></div>
+<div class="table-scroll"><table class="table table-hover align-middle">
+<thead><tr><th>Trip</th><th>Departure</th><th>Boat</th><th>Operator</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for t, ready in pending_sign %}<tr><td>TRIP-{{ '%06d' % t.id }}</td><td>{{ t.departure_time.strftime('%b %d, %Y %I:%M %p') }}</td><td>{{ t.boat.name }}</td><td>{{ t.operator_name }}</td>
+<td>{{ 'Awaiting your signature' if ready else 'Waiting for Boat Operator' }}</td>
+<td class="text-end"><a class="btn btn-sm {{ 'cg-btn-primary' if ready else 'btn-outline-secondary' }}" href="{{ url_for('coast_guard.trip_detail', trip_id=t.id) }}">{{ 'Review and sign' if ready else 'View' }}</a></td></tr>
+{% else %}<tr><td colspan="6" class="text-muted py-3">No pending signatures.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="dashboard-section-card mb-4">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+<h5 class="dashboard-section-title mb-0">Lake Conditions Summary</h5>
+<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('monitoring.index') }}">Open Monitoring &rarr;</a>
+</div>
+<div class="dashboard-section-divider"></div>
+<div class="row g-3">
+{% for item in [lake['items'][2], lake['items'][1], lake['items'][0], lake['items'][3]] %}
+<div class="col-12 col-sm-6 col-xl"><div class="dashboard-kpi h-100">
+<div class="dashboard-kpi-label"><i class="bi {{ item.icon }}" aria-hidden="true"></i> {{ item.label }}{% if item.label in ('Wind speed', 'Weather') %} <span class="source-badge {{ lake.weather_source }}">{{ {'live': 'Live', 'cached': 'Cached', 'manual': 'Manual'}.get(lake.weather_source, 'Offline') }}</span>{% endif %}</div>
+<div class="cg-lake-value fw-bold">{{ item.value if item.value is not none else 'Unavailable' }}</div>
+<div class="dashboard-kpi-sub dashboard-kpi-muted">{% if item.detail %}{{ item.detail }}<br>{% endif %}{% if item.updated_at %}{% if item.state == 'outdated' %}Outdated. {% endif %}As of {{ item.updated_at|ph_time }}{% else %}No recent data{% endif %}</div>
+</div></div>
+{% endfor %}
+<div class="col-12 col-sm-6 col-xl"><div class="dashboard-kpi h-100">
+<div class="dashboard-kpi-label"><i class="bi bi-shield-check" aria-hidden="true"></i> Advisory Status</div>
+<div class="cg-lake-value fw-bold {{ {'safe': 'dashboard-safety-clear', 'caution': 'dashboard-safety-caution', 'unsafe': 'dashboard-safety-unsafe'}.get(lake.status, 'dashboard-kpi-muted') }}">{{ lake.label }}</div>
+<div class="dashboard-kpi-sub dashboard-kpi-muted">System recommendation: {{ rec }}<br>{% if lake.reading %}Last check: {{ lake.reading.retrieved_at|ph_time }}{% else %}Lake Monitoring not yet connected{% endif %}</div>
+</div></div>
+</div>
+</div>
+{% include "coast_guard/_records.html" %}
+</div>
+{% endblock %}

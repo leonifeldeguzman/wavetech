@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ui.css') }}">{% endblock %}
+{% block content %}
+{% set n = (1 if args.get('action') else 0) + (1 if args.get('date') else 0) %}
+{% macro link(p) %}{{ url_for('admin.audit_logs', user=args.get('user',''), action=args.get('action',''), date=args.get('date',''), page=p) }}{% endmacro %}
+<div class="um um-records um-fit">
+  <h1>Audit Logs</h1>
+  <p class="sub">Review account activity and system actions.</p>
+  {% for m in get_flashed_messages() %}<div class="alert alert-info py-2 small">{{ m }}</div>{% endfor %}
+  <div class="toolbar d-flex flex-wrap align-items-center gap-2 my-3">
+    <h2 class="h6 mb-0 me-auto fw-bold">All Activity <span class="text-secondary">{{ page.total }}</span></h2>
+    <form class="d-flex flex-wrap gap-3" action="{{ url_for('admin.audit_logs') }}">
+      <div class="input-group search"><span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span><input class="form-control" name="user" value="{{ args.get('user','') }}" placeholder="Search user" aria-label="Search user"></div>
+      <div class="dropdown">
+        <button type="button" class="btn btn-quiet" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><i class="bi bi-filter" aria-hidden="true"></i> Filters{% if n %} ({{ n }}){% endif %}</button>
+        <div class="dropdown-menu dropdown-menu-end filters p-3">
+          <label class="form-label small w-100">Activity<select class="form-select" name="action"><option value="">All activities</option>{% for a in actions %}<option {% if a == args.get('action') %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></label>
+          <label class="form-label small w-100">Date<input class="form-control" type="date" name="date" value="{{ args.get('date','') }}"></label>
+          <div class="d-flex justify-content-between gap-3 mt-3"><a class="btn btn-quiet" href="{{ url_for('admin.audit_logs', user=args.get('user') or none) }}">Reset filters</a><button class="btn btn-navy">Apply filters</button></div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th scope="col">Date and time</th><th scope="col">User</th><th scope="col">Role</th><th scope="col">Activity</th><th scope="col">Details</th></tr></thead>
+    <tbody>
+    {% for l in page.items %}{% set when = ph(l.created_at, '%b %d, %Y|%I:%M %p').split('|') if l.created_at else [] %}<tr>
+      <td data-label="Date and time" class="nowrap">{% if when %}{{ when[0] }}<span class="sub">{{ when[1] }}</span>{% else %}—{% endif %}</td>
+      <td data-label="User" class="fw-semibold">{{ l.admin_name }}</td>
+      <td data-label="Role">{% if l.user_role %}<span class="badge-pill">{{ l.user_role }}</span>{% else %}<span class="text-secondary">Not recorded</span>{% endif %}</td>
+      <td data-label="Activity"><span class="badge-pill {% if 'fail' in l.action|lower %}is-rejected{% endif %}">{{ l.action }}</span></td>
+      <td data-label="Details" class="wrap">{{ l.details or '—' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="text-center text-secondary py-5">No activity matches. <a href="{{ url_for('admin.audit_logs') }}">Clear search and filters</a></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if page.pages > 1 %}
+  <nav aria-label="Pages"><ul class="pagination pagination-sm justify-content-center flex-wrap row-gap-1 mt-3 mb-0">
+    <li class="page-item {% if not page.has_prev %}disabled{% endif %}">{% if page.has_prev %}<a class="page-link" href="{{ link(page.prev_num) }}">Newer</a>{% else %}<span class="page-link">Newer</span>{% endif %}</li>
+    {% for p in page.iter_pages() %}<li class="page-item {% if p == page.page %}active{% endif %}">{% if p %}<a class="page-link" href="{{ link(p) }}">{{ p }}</a>{% else %}<span class="page-link">…</span>{% endif %}</li>{% endfor %}
+    <li class="page-item {% if not page.has_next %}disabled{% endif %}">{% if page.has_next %}<a class="page-link" href="{{ link(page.next_num) }}">Older</a>{% else %}<span class="page-link">Older</span>{% endif %}</li>
+  </ul></nav>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/fit-table.js') }}"></script>{% endblock %}

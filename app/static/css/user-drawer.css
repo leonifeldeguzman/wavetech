@@ -1,0 +1,58 @@
+/* Floating user drawer. Everything is scoped to .ud. */
+.ud { position: fixed; inset: 24px 24px 24px auto; margin: 0; padding: 0; border: 0; width: min(600px, 48vw); min-width: 500px; height: calc(100dvh - 48px); max-height: calc(100dvh - 48px); max-width: calc(100vw - 48px); border-radius: 22px; box-shadow: 0 20px 60px rgba(14,26,58,.22); background: #fff; color: #101828; font-family: Inter, system-ui, sans-serif; overflow: hidden; transform: translateX(calc(100% + 32px)); transition: transform .5s cubic-bezier(.16,1,.3,1); }
+.ud.in { transform: none; }
+.ud::backdrop { background: rgba(16,24,40,.45); opacity: 0; transition: opacity .5s ease-out; }
+.ud.in::backdrop { opacity: 1; }
+html:has(.ud[open]) { overflow: hidden; }
+.ud form { display: flex; flex-direction: column; height: 100%; }
+.ud header, .ud footer { display: flex; align-items: center; gap: 12px; padding: 20px 28px; flex-shrink: 0; }
+.ud header { border-bottom: 1px solid #eaecf0; } .ud header > i { font-size: 1.25rem; color: #667085; }
+.ud footer { border-top: 1px solid #eaecf0; box-shadow: 0 -6px 16px rgba(16,24,40,.04); }
+.ud h2 { font-size: 1.05rem; font-weight: 700; margin: 0; } .ud h3 { font-size: .9rem; font-weight: 700; margin: 0 0 2px; }
+.ud small { display: block; margin-top: 4px; font-size: .75rem; font-weight: 400; color: #667085; text-transform: none; }
+.ud-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: .875rem; }
+.ud-body > .alert { margin: 16px 28px 0; }
+.ud section { margin: 0; padding: 24px 28px; border-bottom: 8px solid #f2f4f7; }
+.ud section:last-child { border-bottom: 0; }
+.ud section.row { --bs-gutter-x: 20px; --bs-gutter-y: 18px; padding: 6px 18px 24px; }
+.ud-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; border: 1px solid #eaecf0; border-radius: 14px; }
+.ud-card strong { font-size: 1.05rem; }
+.ud-photo { width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #e9edf5; font-size: 1.5rem; font-weight: 600; }
+.ud-photo img, .um .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.ud label:not(.ud-btn), .ud-label { font-size: .7rem; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: #667085; }
+.ud .form-control, .ud .form-select { height: 42px; margin-top: 6px; border-color: #e4e7ec; border-radius: 10px; font-size: .875rem; color: #101828; text-transform: none; }
+.ud .form-control:disabled, .ud .form-control[readonly] { background: #f9fafb; color: #667085; }
+.ud-value { margin-top: 4px; font-weight: 500; }
+.ud-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ud-crop { max-width: 240px; } .ud-crop canvas { width: 200px; height: 200px; border-radius: 50%; cursor: move; touch-action: none; }
+.ud-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin: 0; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font: 500 .85rem/1 Inter, system-ui, sans-serif; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.ud-btn:focus-visible, .ud .btn-check:focus-visible + .ud-btn { outline: 2px solid #2563eb; outline-offset: 2px; }
+.ud-btn-secondary { background: #fff; border-color: #d0d5dd; color: #101828; } .ud-btn-secondary:hover { background: #f2f4f7; }
+.ud-btn-danger { background: #fff; border-color: #fecdca; color: #b42318; } .ud-btn-danger:hover, .ud .btn-check:checked + .ud-btn-danger { background: #fef3f2; border-color: #f97066; }
+.ud-icon { width: 40px; flex-shrink: 0; padding: 0; }
+.ud footer .ud-btn { flex: 1; height: 42px; }
+.ud-save { background: #0e1a3a; color: #fff; border: 1px solid #0e1a3a; } .ud-save:hover { background: #060d22; color: #fff; }
+.ud-save:disabled { background: #e4e7ec; border-color: #e4e7ec; color: #98a2b3; cursor: not-allowed; }
+@media (max-width: 1199px) { .ud { inset: 16px 16px 16px auto; width: 70vw; height: calc(100dvh - 32px); max-height: calc(100dvh - 32px); max-width: calc(100vw - 32px); } }
+@media (max-width: 767px) { .ud { inset: 8px; width: calc(100vw - 16px); min-width: 0; max-width: none; height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); border-radius: 18px; }
+  .ud header, .ud footer, .ud section { padding-left: 18px; padding-right: 18px; } .ud section.row { padding-left: 8px; padding-right: 8px; } }
+@media (prefers-reduced-motion: reduce) { .ud, .ud::backdrop { transition: none; } }
+
+/* Edit User Access modal */
+.ua .modal-content { border: 1px solid #eaecf0; border-radius: 16px; box-shadow: 0 20px 50px rgba(14,26,58,.18); color: #0e1a3a; font-size: .85rem; max-height: 100%; }
+.ua .modal-header, .ua .modal-body, .ua .modal-footer { padding: 18px 24px; border-color: #eaecf0; }
+.ua .modal-title { font-size: 1.1rem; font-weight: 700; } .ua .modal-header p { margin: 4px 0 0; color: #667085; }
+.ua.fade .modal-dialog { transform: scale(.95); transition: transform .3s ease-out; } .ua.show .modal-dialog { transform: none; }
+.ua-user { display: flex; align-items: center; gap: 12px; background: #f9fafb; border-radius: 12px; padding: 12px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.ua .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #e9edf5; font-weight: 600; flex-shrink: 0; }
+.ua .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.ua h3 { font-size: .8rem; font-weight: 600; color: #667085; border-top: 1px solid #eaecf0; padding-top: 14px; margin: 14px 0 8px; }
+.ua-perm { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; }
+.ua-perm:has(:checked) { background: #eef2fb; } .ua-perm:has(:disabled) { opacity: .55; } .ua-perm small { display: block; color: #667085; }
+.ua .form-check-input:checked { background-color: #0e1a3a; border-color: #0e1a3a; }
+.ua-note { color: #667085; }
+@media (prefers-reduced-motion: reduce) { .ua.fade .modal-dialog { transition: none; } }
+
+.ua .ud-save:disabled { opacity: .5; }
+/* Keep non-square photos inside the circle: the grid cell must not grow to the image */
+.ud-photo, .um .avatar, .ua .avatar { grid-template: 100% / 100%; overflow: hidden; }

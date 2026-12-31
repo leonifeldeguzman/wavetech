@@ -1,0 +1,62 @@
+{% extends "coast_guard/base.html" %}
+{% block page_title %}Manifest Management{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/manifest-detail.css') }}">
+<div class="cg-page">
+<a class="cg-back d-inline-block mb-3" href="{{ url_for('coast_guard.trips', date=trip.departure_time.date().isoformat()) }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to trips</a>
+<div class="manifest-detail-card"><div class="manifest-trip-header"><div class="manifest-trip-summary">
+  <span class="manifest-trip-time">TRIP-{{ '%06d' % trip.id }} · {{ trip.departure_time.strftime('%I:%M %p') }}</span>
+  <span class="manifest-trip-operator">
+    <span class="manifest-trip-crew">{{ trip.operator_name or 'No operator assigned' }}</span>
+    {% if trip.crew_name %}<span class="manifest-trip-crew-sub">Crew: {{ trip.crew_name }}</span>{% endif %}
+  </span>
+  <span class="manifest-trip-capacity">{{ passengers|length }}/{{ trip.boat.capacity if trip.boat else '-' }} Capacity</span>
+</div><span class="cg-badge">{{ state }}</span></div></div>
+
+{% if trip.status == 'Cancelled' %}
+<div class="cg-cancel-notice" role="note">
+  <i class="bi bi-x-circle" aria-hidden="true"></i>
+  <div><strong>Reason for cancellation</strong><p>{{ trip.cancel_reason or 'No reason recorded.' }}</p></div>
+</div>
+{% endif %}
+
+<div class="manifest-detail-card"><div class="manifest-detail-card-body">
+  <div class="manifest-section-header"><h6 class="manifest-section-title">Trip Information</h6></div>
+  <div class="manifest-trip-info-grid">
+    {% for label, value in [('Operator', trip.operator_name), ('Crew', trip.crew_name), ('Boat', trip.boat.name if trip.boat else none), ('Capacity', trip.boat.capacity if trip.boat else none), ('Date', trip.departure_time.strftime('%b %d, %Y')), ('Route', trip.route_origin ~ ' → ' ~ trip.route_destination), ('Departed', trip.departed_at|ph_time if trip.departed_at else none)] %}
+    <div class="manifest-field"><span class="manifest-field-label">{{ label }}</span><input class="manifest-capacity-input" value="{{ value or '—' }}" aria-label="{{ label }}" readonly></div>
+    {% endfor %}
+  </div>
+</div></div>
+
+<div class="manifest-detail-card"><div class="manifest-detail-card-body">
+  <div class="manifest-section-header"><h6 class="manifest-section-title">Pending Registrations</h6><span class="manifest-count-badge">{{ pending|length }}</span></div>
+  <div class="manifest-table-wrapper"><table class="manifest-table">
+    <thead><tr><th>Reference Code</th><th>Name</th><th>Date</th><th>Time</th></tr></thead>
+    <tbody>{% for p in pending %}<tr><td>{{ p.reference_code }}</td><td>{{ p.full_name }}</td><td>{{ p.submitted_at.strftime('%b %d, %Y') }}</td><td>{{ p.submitted_at.strftime('%H:%M') }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">No pending registrations.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+
+<div class="manifest-detail-card"><div class="manifest-detail-card-body">
+  <div class="manifest-section-header"><h6 class="manifest-section-title">Passenger Manifest</h6>
+    <input type="search" id="nameSearch" class="form-control w-auto" placeholder="Search passenger" aria-label="Search passenger"></div>
+  <div class="manifest-table-wrapper"><table class="manifest-table" id="passengerTable">
+    <thead><tr><th>#</th><th>Name</th><th>Age</th><th>Type</th><th>Date</th><th>Check-In</th></tr></thead>
+    <tbody>{% for e in passengers %}<tr><td>{{ loop.index }}</td><td>{{ e.full_name }}</td><td>{{ e.age }}</td><td>{{ e.passenger_type }}</td>
+      <td>{% if e.source == 'walkin' %}{{ e.check_in_time.strftime('%b %d, %Y') }}{% elif e.registration and e.registration.approved_at %}{{ e.registration.approved_at.strftime('%b %d, %Y') }}{% else %}<span class="text-muted">Not recorded</span>{% endif %}</td>
+      <td>{{ e.check_in_time.strftime('%H:%M') }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-muted">No passengers on this manifest.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+
+{% include "contracts/_signing.html" %}
+{% include "coast_guard/_records.html" %}
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById("nameSearch").oninput = e => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll("#passengerTable tbody tr").forEach(r => r.hidden = !r.textContent.toLowerCase().includes(q));
+};
+</script>{% endblock %}

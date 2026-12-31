@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ui.css') }}">{% endblock %}
+{% block content %}
+<style>.um .table-responsive { max-height:none !important; }</style>
+{% macro link(n) %}{{ url_for('admin.users', q=q, role=role, status=status, page=n) }}{% endmacro %}
+<div class="um">
+  <h1>User Management</h1>
+  <p class="sub">Manage system users, their account information, roles, and permissions.</p>
+  {% for m in get_flashed_messages() %}<div class="alert alert-info alert-dismissible py-2 small">{{ m }}<button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}
+  <div class="toolbar d-flex flex-wrap align-items-center gap-2 my-3">
+    <h2 class="h6 mb-0 me-auto fw-bold">All Users <span class="text-secondary">{{ total }}</span></h2>
+    <form class="d-flex flex-wrap gap-2" action="{{ url_for('admin.users') }}">
+      <div class="input-group" style="width:240px"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span><input class="form-control" name="q" value="{{ q }}" placeholder="Search" aria-label="Search users"></div>
+      <div class="dropdown">
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i class="bi bi-filter"></i> Filters{% if role or status %} ({{ (1 if role else 0) + (1 if status else 0) }}){% endif %}</button>
+        <div class="dropdown-menu dropdown-menu-end p-3" style="width:230px">
+          <label class="form-label small w-100">Role<select class="form-select form-select-sm" name="role"><option value="">All roles</option>{% for r in roles %}<option {% if r == role %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+          <label class="form-label small w-100">Status<select class="form-select form-select-sm" name="status"><option value="">All statuses</option>{% for v in ['active','inactive'] %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ v|title }}</option>{% endfor %}</select></label>
+          <div class="d-flex justify-content-between align-items-center"><a class="small" href="{{ url_for('admin.users', q=q) }}">Clear</a><button class="btn btn-sm btn-navy">Apply</button></div>
+        </div>
+      </div>
+    </form>
+    <button type="button" class="btn btn-navy" {% if edit or error %}onclick="location.href='{{ url_for('admin.users') }}?add=1'"{% else %}data-bs-target="#userModal"{% endif %}><i class="bi bi-plus-lg"></i> Add User</button>
+  </div>
+  <form method="post" action="{{ url_for('admin.bulk_users') }}" id="bulk">
+    <input type="hidden" name="csrf" value="{{ session.admin_csrf }}">
+    <div id="bulkbar" class="d-none align-items-center gap-2 mb-2 small"><strong id="count"></strong>
+      <button class="btn btn-sm btn-outline-secondary" name="action" value="activate">Activate</button>
+      <button class="btn btn-sm btn-outline-danger" name="action" value="deactivate" onclick="return confirm('Deactivate the selected accounts?')">Deactivate</button>
+      <button type="button" class="btn btn-sm btn-link" id="clear">Clear selection</button></div>
+    <div class="table-responsive" style="min-height:230px"><table class="table">
+      <thead><tr><th style="width:36px"><input type="checkbox" class="form-check-input" id="all" aria-label="Select all on this page"></th><th>User name</th><th>Access / Role</th><th>Last active</th><th>Date added</th><th class="text-end" aria-label="Actions"></th></tr></thead>
+      <tbody id="userRows">
+      {% for u in page.items %}<tr>
+        <td><input type="checkbox" class="form-check-input pick" name="ids" value="{{ u.id }}" aria-label="Select {{ u.full_name }}"></td>
+        <td><div class="d-flex align-items-center gap-2"><span class="avatar">{% if photos.get(u.id) %}<img src="{{ url_for('admin.user_photo', user_id=u.id, v=photos[u.id]) }}" alt="" onerror="this.replaceWith('{{ u.full_name[:1]|upper }}')">{% else %}{{ u.full_name[:1]|upper }}{% endif %}</span><div><div class="fw-semibold">{{ u.full_name }}{% if not u.is_active %} <span class="tag text-secondary">Inactive</span>{% endif %}</div><div class="text-secondary">{{ u.email or u.admin_id }}</div></div></div></td>
+        <td><span class="tag role">{{ u.role }}</span>{% for k, short in [('manifests','Manifests'),('readings','Readings'),('audit_logs','Audit logs'),('thresholds','Thresholds')] if u.role != 'Admin' and perms.has(u, k) %}<span class="tag">{{ short }}</span>{% endfor %}</td>
+        <td class="text-nowrap">{{ ph(last[u.id], '%b %d, %Y %I:%M %p') if last.get(u.id) else 'Never' }}</td>
+        <td class="text-nowrap">{{ ph(u.created_at, '%b %d, %Y %I:%M %p') if u.created_at else '' }}</td>
+        <td class="text-end"><div class="dropdown"><button type="button" class="btn btn-sm" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-label="Actions for {{ u.full_name }}"><i class="bi bi-three-dots-vertical"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end small"><li><a class="dropdown-item" href="{{ url_for('admin.users', user_id=u.id) }}">Edit user</a></li><li><a class="dropdown-item" href="{{ url_for('admin.users', user_id=u.id, access=1) }}">Edit user access</a></li>
+          {% if u.id != session.user_id %}<li><button type="button" class="dropdown-item one" data-id="{{ u.id }}" data-action="{{ 'deactivate' if u.is_active else 'activate' }}">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></li>{% endif %}</ul></div></td>
+      </tr>{% else %}<tr><td colspan="6" class="text-center text-secondary py-5">No users match. <a href="{{ url_for('admin.users') }}">Clear search and filters</a></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </form>
+  {% if page.pages > 1 %}<ul class="pagination pagination-sm justify-content-center mt-3 mb-0">{% for n in page.iter_pages() %}<li class="page-item {% if n == page.page %}active{% endif %}">{% if n %}<a class="page-link" href="{{ link(n) }}">{{ n }}</a>{% else %}<span class="page-link">…</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+</div>
+
+<div id="uaHost">{% if edit and request.args.get('access') %}{% include "partials/access_modal.html" %}{% endif %}</div>
+<div id="udHost">{% with mode='admin', u=edit, photo=photos.get(edit.id) if edit else none %}{% include "partials/user_drawer.html" %}{% endwith %}</div>
+<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3"><div class="toast text-bg-success" id="udToast" role="status"><div class="toast-body">Account saved.</div></div></div>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/user-drawer.css') }}">
+<script src="{{ url_for('static', filename='js/user-drawer.js') }}"></script>
+<script>
+window.addEventListener("load", function () {
+  var form = document.getElementById("bulk"), all = document.getElementById("all");
+  var picks = Array.from(form.querySelectorAll(".pick"));
+  function sync() {
+    var n = picks.filter(function (p) { return p.checked; }).length;
+    document.getElementById("bulkbar").classList.toggle("d-none", !n);
+    document.getElementById("bulkbar").classList.toggle("d-flex", !!n);
+    document.getElementById("count").textContent = n + " selected";
+    all.checked = n > 0 && n === picks.length;
+    all.indeterminate = n > 0 && n < picks.length;
+  }
+  function set(v) { picks.forEach(function (p) { p.checked = v; }); sync(); }
+  all.addEventListener("change", function () { set(all.checked); });
+  document.getElementById("clear").addEventListener("click", function () { set(false); });
+  var host = document.getElementById("udHost"), current;
+  function page(r) { if (!r.ok) throw r; return r.text().then(function (t) { return new DOMParser().parseFromString(t, "text/html"); }); }
+  function mount(doc) {
+    var old = host.querySelector("dialog"); if (old && old.open) old.close();
+    host.innerHTML = doc.getElementById("udRoot").outerHTML;
+    current = userDrawer(host.firstElementChild, submit);
+  }
+  function submit(f, done) {
+    fetch(f.action, { method: "POST", body: new FormData(f) }).then(page).then(function (doc) {
+      if (doc.querySelector("#udForm[data-error]")) return mount(doc);
+      var d = f.closest("dialog"); d.classList.remove("in");
+      setTimeout(function () { d.close(); }, 500);
+      return refresh();
+    }).catch(function () { done(); alert("Could not save. Check your connection and try again."); });
+  }
+  function refresh() {
+    return fetch("{{ url_for('admin.users') }}" + (location.pathname.endsWith("/users") ? location.search : "")).then(page).then(function (fresh) {
+      ["#userRows", ".app-user-toggle"].forEach(function (q) { document.querySelector(q).innerHTML = fresh.querySelector(q).innerHTML; });
+      picks = Array.from(form.querySelectorAll(".pick")); sync();
+      bootstrap.Toast.getOrCreateInstance(document.getElementById("udToast")).show();
+    });
+  }
+  function access() {
+    var el = document.getElementById("uaModal"), f = el.querySelector("form"), save = f.querySelector(".ud-save");
+    var box = f.querySelector(".alert"), role = f.querySelector("select[name=role]"), busy = false, saved = false;
+    function state() { return new URLSearchParams(new FormData(f)).toString(); }
+    var start = state(), modal = bootstrap.Modal.getOrCreateInstance(el);
+    f.addEventListener("change", function () {
+      var moved = role && role.value !== role.dataset.was;
+      f.querySelector("fieldset").disabled = !!moved; f.querySelector("[data-ua-reset]").hidden = !moved;
+      save.disabled = state() === start;
+    });
+    el.addEventListener("hide.bs.modal", function (e) {
+      if (busy || (!saved && state() !== start && !confirm("Discard your unsaved changes?"))) e.preventDefault();
+    });
+    el.addEventListener("keydown", function (e) { if (e.key === "Escape") modal.hide(); });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); if (busy) return;
+      var body = new FormData(f);
+      busy = true; save.disabled = true; save.textContent = "Saving…";
+      function fail(msg) { busy = false; save.disabled = false; save.textContent = "Save changes"; box.textContent = msg; box.hidden = false; }
+      fetch(f.action, { method: "POST", body: body }).then(page).then(function (doc) {
+        var bad = doc.querySelector("#udForm[data-error] .alert-danger");
+        if (bad) return fail(bad.textContent);
+        busy = false; saved = true; modal.hide(); return refresh();
+      }).catch(function () { fail("Could not save. Check your connection and try again."); });
+    });
+    modal.show();
+  }
+  function load(url) { fetch(url).then(page).then(mount).catch(function () { location.href = url; }); }
+  document.addEventListener("click", function (e) {
+    var one = e.target.closest(".one");
+    if (one) {
+      set(false); form.querySelector('.pick[value="' + one.dataset.id + '"]').checked = true;
+      form.querySelector('[name=action][value="' + one.dataset.action + '"]').click(); return;
+    }
+    var t = e.target.closest('.um a[href*="/admin/users/"], .um a[href*="add=1"], [data-bs-target="#userModal"]');
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    var url = t.getAttribute("href") || "{{ url_for('admin.users') }}";
+    if (!/access=1/.test(url)) return load(url);
+    fetch(url).then(page).then(function (doc) {
+      document.getElementById("uaHost").innerHTML = doc.getElementById("uaHost").innerHTML; access();
+    }).catch(function () { location.href = url; });
+  }, true);
+  form.addEventListener("change", function (e) { if (e.target.classList.contains("pick")) sync(); });
+  if (document.getElementById("uaModal")) access();
+  else if ({{ 'true' if edit or error else 'false' }} || /[?&]add=1/.test(location.search))
+    current = userDrawer(host.firstElementChild, submit);
+});
+</script>
+{% endblock %}

@@ -2,6 +2,7 @@ import json
 
 from flask import Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 
+from app.services import permission_service
 from app.blueprints.settings import settings_bp
 from app.extensions import db
 from app.models.user import User
@@ -14,6 +15,7 @@ from app.services import (
 from app.services.observation_rules_service import ObservationRuleError
 from app.services.profile_picture_service import ProfilePictureError
 from app.services.settings_service import SettingsValidationError
+from app.services import audit_service
 from app.utils.decorators import login_required
 from app.utils.security import hash_password, verify_password
 
@@ -38,13 +40,16 @@ def index():
     # of these routes. `is_admin` is kept as a template variable (rather
     # than removing the templates' conditionals) so nothing needs to
     # change if a genuinely Admin-only setting is introduced later.
-    is_admin = True
+    is_admin = permission_service.can("thresholds")
 
     thresholds = settings_service.get_safety_thresholds()
     refresh_interval = settings_service.get_refresh_interval_seconds()
     session_timeout = settings_service.get_session_timeout_minutes()
 
-    activity_logs = activity_log_service.get_recent_logs(limit=25)
+    can_view_log = audit_service.is_admin(user)
+    activity_logs = (
+        activity_log_service.get_recent_logs(limit=25) if can_view_log else []
+    )
 
     return render_template(
         "settings/index.html",
@@ -56,6 +61,7 @@ def index():
         session_timeout=session_timeout,
         observation_rules=observation_rules_service.list_rules(),
         activity_logs=activity_logs,
+        can_view_log=can_view_log,
         active_page="settings",
     )
 
@@ -63,6 +69,13 @@ def index():
 # ---------------------------------------------------------------------------
 # Account
 # ---------------------------------------------------------------------------
+def _log_account_change(action, details):
+    activity_log_service.log_action(
+        user_id=session.get("user_id"),
+        admin_name=session.get("full_name", "Unknown"),
+        action=action,
+        details=details,
+    )
 
 @settings_bp.route("/settings/change-password", methods=["POST"])
 @login_required
@@ -117,6 +130,10 @@ def update_display_name():
         flash("Display name must be 100 characters or less.", "danger")
         return _back("account-section")
 
+    # Store the previous display name
+    old_name = user.full_name
+
+    # Update the display name
     user.full_name = display_name
 
     # Update the session so the header immediately shows the new name
@@ -124,9 +141,11 @@ def update_display_name():
 
     db.session.commit()
 
+    if old_name != display_name:
+        _log_account_change("Changed Display Name", f"{old_name} -> {display_name}")
+
     flash("Display name updated successfully.", "success")
     return _back("account-section")
-
 
 @settings_bp.route("/settings/profile-picture")
 @login_required
@@ -166,6 +185,8 @@ def upload_profile_picture():
     profile_picture_service.save_picture(user.id, data, content_type)
     db.session.commit()
 
+    _log_account_change("Updated Profile Picture", None)
+
     flash("Profile picture updated successfully.", "success")
     return _back("account-section")
 
@@ -176,7 +197,9 @@ def remove_profile_picture():
     """Remove the picture; the default first-letter avatar is shown again."""
     removed = profile_picture_service.delete_picture(session["user_id"])
     db.session.commit()
-
+    
+    _log_account_change("Removed Profile Picture", None)
+    
     if removed:
         flash("Profile picture removed.", "success")
     else:
@@ -212,13 +235,41 @@ def update_personal_info():
         flash("Last name must be 50 characters or less.", "danger")
         return _back("account-section")
 
+    if len(phone) > 30:
+        flash("Contact number must be 30 characters or less.", "danger")
+        return _back("account-section")
+
     full_name = f"{first_name} {last_name}"
+
+    changes = []
+    if user.full_name != full_name:
+        changes.append(f"Name: {user.full_name} -> {full_name}")
+    if (user.phone or "") != phone:
+        changes.append("Phone number changed")
 
     user.full_name = full_name
     session["full_name"] = full_name
     user.phone = phone
 
+    upload = request.files.get("photo")
+    if upload and upload.filename:
+        try:
+            data, content_type = profile_picture_service.read_and_validate(upload)
+        except ProfilePictureError as exc:
+            db.session.rollback()
+            session["full_name"] = user.full_name
+            flash(str(exc), "danger")
+            return _back("account-section")
+        profile_picture_service.save_picture(user.id, data, content_type)
+        changes.append("Profile picture changed")
+    elif request.form.get("remove_photo"):
+        if profile_picture_service.delete_picture(user.id):
+            changes.append("Profile picture removed")
+
     db.session.commit()
+
+    if changes:
+        _log_account_change("Updated Personal Info", "; ".join(changes))
 
     flash("Personal information updated successfully.", "success")
     return _back("account-section")
@@ -359,6 +410,8 @@ def update_session_timeout():
 @settings_bp.route("/settings/activity-log")
 @login_required
 def activity_log():
+    if not audit_service.is_admin(audit_service.current_user()):
+        abort(403)
     logs = activity_log_service.get_recent_logs(limit=200)
     return render_template("settings/activity_log.html", activity_logs=logs, active_page="settings")
 

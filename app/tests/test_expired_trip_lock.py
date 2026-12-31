@@ -18,7 +18,7 @@ def _at_noon(day):
 def _depart(admin_client, trip_id):
     return admin_client.post(
         f"/manifests/{trip_id}/confirm-departure",
-        data={"audit_confirmed": "on"},
+        data={"audit_confirmed": "on", "override_reason": "Checked on site"},
     )
 
 

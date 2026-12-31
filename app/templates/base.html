@@ -40,6 +40,17 @@
       href="{{ url_for('static', filename='css/table-scroll.css') }}">
 
     <style>
+      /* Header breadcrumb */
+      .app-top-header-left { min-width: 0; }
+      .app-crumb { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: .85rem; font-weight: 500; color: #667085; }
+      .app-crumb img { width: 24px; flex-shrink: 0; }
+      .app-crumb i { font-size: .65rem; }
+      .app-crumb .app-page-title { font-size: .85rem; line-height: 1.3; text-transform: none; color: #0e1a3a; }
+      @media (max-width: 575.98px) {
+        .app-crumb { gap: 6px; }
+        .app-crumb .app-crumb-section { display: none; }
+      }
+
       /* Header profile picture (falls back to the icon when none is set) */
       .app-user-avatar {
         overflow: hidden;
@@ -164,8 +175,9 @@
     </style>
 
     {% block extra_css %}{% endblock %}
-  </head>
-  <body>
+    {% if session.get('role') == 'CoastGuard' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/coast-guard.css') }}">{% endif %}
+  {% if (active_page == 'manifests' and not can('manifests')) or (active_page == 'monitoring' and not can('readings')) %}<style>form[method="post" i]{display:none !important}</style>{% endif %}</head>
+  <body{% if session.get('role') == 'CoastGuard' %} class="cg-shell{% if can('announcements') %} cg-notices{% endif %}"{% endif %}>
     <div class="d-flex" style="min-height: 100vh">
       <!-- Sidebar: fixed column on desktop (d-lg-flex), hidden by default on mobile -->
       <nav
@@ -223,9 +235,14 @@
         <i class="bi bi-list"></i>
       </button>
 
-      <h5 class="app-page-title">
-        {% block page_title %}Dashboard{% endblock %}
-      </h5>
+      {% set crumb_section = 'Account' if active_page == 'settings' else ('Administration' if active_page in ['users', 'audit'] else ('Records' if active_page in ['manifests', 'records', 'trips', 'passengers'] else 'General')) %}
+      <nav class="app-crumb" aria-label="Breadcrumb">
+        <img src="{{ url_for('static', filename='images/wavetech_logo.png') }}" alt="WaveTech">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <span class="app-crumb-section">{{ crumb_section }}</span>
+        <i class="bi bi-chevron-right app-crumb-section" aria-hidden="true"></i>
+        <h1 class="app-page-title" aria-current="page">{% block page_title %}Dashboard{% endblock %}</h1>
+      </nav>
 
     </div>
 
@@ -285,7 +302,7 @@
 
             <div class="app-user-role">
               {% set header_role = session.get('role') %}
-              {{ 'Admin / Coast Guard' if (header_role or '') | lower == 'admin' else header_role }}
+              {{ 'Admin' if (header_role or '') | lower == 'admin' else ('Coast Guard' if header_role == 'Coast Guard' else header_role) }}
             </div>
           </div>
         </a>
@@ -294,7 +311,7 @@
           class="dropdown-menu dropdown-menu-end app-user-dropdown"
           aria-labelledby="appUserToggle"
         >
-          <li>
+            <li>
             <a class="dropdown-item" href="{{ url_for('settings.index') }}">
               <i class="bi bi-person"></i>
               <span>Profile</span>
@@ -386,5 +403,14 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+  {% if session.get('role') == 'CoastGuard' %}<script>
+    // Read-only settings outside Account. The server also refuses these writes.
+    document.querySelectorAll("#none{% if not can('thresholds') %}, #safety-section{% endif %}{% if not can('system_settings') %}, #refresh-section, #security-section{% endif %}").forEach(function (section) {
+      section.querySelectorAll("input, select, textarea, button").forEach(function (el) {
+        el.disabled = true;
+        if (el.tagName === "BUTTON") el.hidden = true;
+      });
+    });
+  </script>{% endif %}
   </body>
 </html>

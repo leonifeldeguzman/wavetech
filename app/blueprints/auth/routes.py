@@ -32,7 +32,7 @@ def login():
 
         user = User.query.filter_by(admin_id=admin_id).first()
 
-        if user and verify_password(password, user.password_hash):
+        if user and user.is_active and verify_password(password, user.password_hash):
             session["user_id"] = user.id
             session["full_name"] = user.full_name
             session["role"] = user.role
@@ -52,7 +52,7 @@ def login():
                     username=admin_id,
                     user_id=user.id if user else None,
                     reason=(
-                        "Incorrect password."
+                        "Incorrect password or inactive account."
                         if user
                         else "Admin ID not found."
                     ),

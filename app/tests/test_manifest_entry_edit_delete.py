@@ -62,7 +62,7 @@ def test_admin_can_edit_manifest_entry(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.post(
         f"/manifests/{trip_id}/manifest/{entry_id}/edit",
@@ -102,7 +102,7 @@ def test_edit_does_not_create_duplicate_entry(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     admin.post(f"/manifests/{trip_id}/manifest/{entry_id}/edit", data=_edit_payload())
 
@@ -117,7 +117,7 @@ def test_edit_preserves_non_editable_fields(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id, source="online")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     with app.app_context():
         original = db.session.get(ManifestEntry, entry_id)
@@ -139,7 +139,7 @@ def test_edit_rejects_invalid_age(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id, age=30)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.post(
         f"/manifests/{trip_id}/manifest/{entry_id}/edit",
@@ -159,7 +159,7 @@ def test_edit_rejects_invalid_passenger_type(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id, passenger_type="Regular")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     admin.post(
         f"/manifests/{trip_id}/manifest/{entry_id}/edit",
@@ -190,7 +190,7 @@ def test_edit_keeps_associated_pending_registration_status_unchanged(app, make_b
         reg_id = reg.id
 
     entry_id = _make_manifest_entry(app, trip_id, source="online")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     admin.post(f"/manifests/{trip_id}/manifest/{entry_id}/edit", data=_edit_payload())
 
@@ -203,7 +203,7 @@ def test_edit_activity_log_recorded(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     admin.post(f"/manifests/{trip_id}/manifest/{entry_id}/edit", data=_edit_payload())
 
@@ -211,7 +211,7 @@ def test_edit_activity_log_recorded(app, make_boat, make_trip):
         logs = ActivityLog.query.filter_by(action="Edited Passenger Manifest").all()
         assert len(logs) == 1
         assert "Juan Dela Cruz" in logs[0].details
-        assert logs[0].admin_name == "Test Admin"
+        assert logs[0].admin_name == "Test Operator"
         assert logs[0].created_at is not None
 
 
@@ -220,7 +220,7 @@ def test_edit_cannot_target_entry_from_different_trip(app, make_boat, make_trip)
     trip_a = make_trip(boat_id=boat_id, status="Open")
     trip_b = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_b)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.post(
         f"/manifests/{trip_a}/manifest/{entry_id}/edit", data=_edit_payload()
@@ -254,7 +254,7 @@ def test_edit_manifest_entry_requires_post(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.get(f"/manifests/{trip_id}/manifest/{entry_id}/edit")
     assert response.status_code == 405
@@ -268,7 +268,7 @@ def test_admin_can_delete_manifest_entry(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.post(
         f"/manifests/{trip_id}/manifest/{entry_id}/delete", follow_redirects=True
@@ -299,7 +299,7 @@ def test_delete_removes_only_selected_entry(app, make_boat, make_trip):
     trip_id = make_trip(boat_id=boat_id, status="Open")
     keep_id = _make_manifest_entry(app, trip_id, full_name="Keep Me")
     delete_id = _make_manifest_entry(app, trip_id, full_name="Delete Me")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     admin.post(f"/manifests/{trip_id}/manifest/{delete_id}/delete")
 
@@ -317,7 +317,7 @@ def test_delete_does_not_affect_the_trip(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     admin.post(f"/manifests/{trip_id}/manifest/{entry_id}/delete")
 
@@ -333,7 +333,7 @@ def test_manifest_count_updates_after_delete(app, make_boat, make_trip):
     _make_manifest_entry(app, trip_id, full_name="A")
     entry_to_delete = _make_manifest_entry(app, trip_id, full_name="B")
     _make_manifest_entry(app, trip_id, full_name="C")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     before = admin.get(f"/manifests/{trip_id}")
     assert b"3/5 Capacity" in before.data
@@ -348,7 +348,7 @@ def test_delete_activity_log_recorded(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     admin.post(f"/manifests/{trip_id}/manifest/{entry_id}/delete")
 
@@ -356,7 +356,7 @@ def test_delete_activity_log_recorded(app, make_boat, make_trip):
         logs = ActivityLog.query.filter_by(action="Manifest Deleted").all()
         assert len(logs) == 1
         assert "Juan Dela Cruz" in logs[0].details
-        assert logs[0].admin_name == "Test Admin"
+        assert logs[0].admin_name == "Test Operator"
         assert logs[0].created_at is not None
 
 
@@ -365,7 +365,7 @@ def test_delete_cannot_target_entry_from_different_trip(app, make_boat, make_tri
     trip_a = make_trip(boat_id=boat_id, status="Open")
     trip_b = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_b)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.post(f"/manifests/{trip_a}/manifest/{entry_id}/delete")
     assert response.status_code == 404
@@ -395,7 +395,7 @@ def test_delete_manifest_entry_requires_post(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
     entry_id = _make_manifest_entry(app, trip_id)
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.get(f"/manifests/{trip_id}/manifest/{entry_id}/delete")
     assert response.status_code == 405
@@ -413,7 +413,7 @@ def test_existing_manifest_search_still_works(app, make_boat, make_trip):
     trip_id = make_trip(boat_id=boat_id, status="Open")
     _make_manifest_entry(app, trip_id, full_name="Juan Dela Cruz", passenger_type="Regular")
     _make_manifest_entry(app, trip_id, full_name="Maria Santos", passenger_type="Senior")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.get(f"/manifests/{trip_id}?manifest_q=Senior")
 
@@ -424,7 +424,7 @@ def test_existing_manifest_search_still_works(app, make_boat, make_trip):
 def test_existing_approval_workflow_still_works(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     with app.app_context():
         reg = PendingRegistration(
@@ -454,7 +454,7 @@ def test_existing_approval_workflow_still_works(app, make_boat, make_trip):
 def test_existing_add_walkin_still_works(app, make_boat, make_trip):
     boat_id = make_boat(capacity=5)
     trip_id = make_trip(boat_id=boat_id, status="Open")
-    admin = _client_with_role(app, "Admin")
+    admin = _client_with_role(app, "Operator")
 
     response = admin.post(
         f"/manifests/{trip_id}/add-walkin",

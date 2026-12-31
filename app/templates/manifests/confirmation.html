@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block page_title %}Departure Confirmation{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/departure.css') }}">{% endblock %}
+{% block content %}
+{% set back = url_for('manifests.trip_detail', trip_id=trip.id) %}
+{% set signing = not signature and trip.status == 'Departed' %}
+<div class="dep-card">
+  <div class="dep-head">
+    <div><h2>Departure confirmation</h2><p>TRIP-{{ '%06d' % trip.id }}</p></div>
+    <div class="dep-close"><kbd>ESC</kbd><a href="{{ back }}" aria-label="Close and go back to trip"><i class="bi bi-x-lg" aria-hidden="true"></i></a></div>
+  </div>
+  {% if signature %}
+  <div class="dep-pad"><img src="{{ signature.signature_image }}" alt="Signature"></div>
+  <p class="dep-note">Signed by {{ signature.signer_name }} ({{ signature.signer_role }}), {{ signature.signed_at|ph_time }}</p>
+  {% elif not signing %}
+  <p class="dep-note">No recorded departure confirmation. Confirm the departure first, then sign.</p>
+  {% else %}
+  <form method="post" id="sigForm">
+    <div class="dep-pad">
+      <canvas id="pad" width="600" height="240" aria-label="Signature pad"></canvas>
+      <span class="dep-hint" id="hint">Sign here</span>
+      <div class="dep-tools">
+        <button type="button" id="undo" disabled><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Undo</button>
+        <button type="button" id="clear" disabled><i class="bi bi-eraser" aria-hidden="true"></i> Clear</button>
+      </div>
+    </div>
+    <input type="hidden" name="signature" id="sig">
+    <p class="dep-note">This signature is saved to the trip record and cannot be changed after submitting.</p>
+    <div class="dep-agree">
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="agree"><label class="form-check-label" for="agree">By signing, I confirm that the departure of this trip is recorded correctly.</label></div>
+      <div class="dep-warn" id="warn" role="alert"><i class="bi bi-info-circle-fill" aria-hidden="true"></i><span>Please turn on the confirmation before signing</span></div>
+    </div>
+  </form>
+  {% endif %}
+  <div class="dep-actions">
+    <a class="dep-btn dep-btn-soft" href="{{ back }}">{{ 'Cancel' if signing else 'Back to trip' }}</a>
+    {% if signing %}<button class="dep-btn dep-btn-navy" form="sigForm">Sign departure</button>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener("keydown", e => { if (e.key === "Escape") location.href = {{ url_for('manifests.trip_detail', trip_id=trip.id)|tojson }}; });
+const c = document.getElementById("pad");
+if (c) {
+  const el = id => document.getElementById(id), x = c.getContext("2d");
+  let down = false, strokes = [];
+  x.lineWidth = 2.5; x.lineCap = x.lineJoin = "round";
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  const draw = () => {
+    x.clearRect(0, 0, c.width, c.height);
+    strokes.forEach(s => { x.beginPath(); x.moveTo(...s[0]); s.forEach(p => x.lineTo(...p)); x.stroke(); });
+    el("undo").disabled = el("clear").disabled = !strokes.length;
+    el("hint").hidden = strokes.length > 0;
+  };
+  c.onpointerdown = e => { down = true; c.setPointerCapture(e.pointerId); strokes.push([at(e)]); draw(); };
+  c.onpointermove = e => { if (down) { strokes[strokes.length - 1].push(at(e)); draw(); } };
+  c.onpointerup = c.onpointercancel = () => down = false;
+  el("undo").onclick = () => { strokes.pop(); draw(); };
+  el("clear").onclick = () => { strokes = []; draw(); };
+  const warn = text => { el("warn").querySelector("span").textContent = text; el("warn").hidden = false; };
+  el("agree").onchange = () => el("warn").hidden = el("agree").checked;
+  el("sigForm").onsubmit = e => {
+    if (!el("agree").checked) { e.preventDefault(); warn("Please turn on the confirmation before signing"); el("agree").focus(); return; }
+    if (!strokes.some(s => s.length > 1)) { e.preventDefault(); warn("Please draw your signature before signing"); return; }
+    el("sig").value = c.toDataURL("image/png");
+  };
+}
+</script>{% endblock %}

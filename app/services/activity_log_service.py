@@ -102,7 +102,11 @@ def log_action(*, user_id, admin_name: str, action: str, details=None,
     else:
         details_text = details
 
+    from app.models.user import User
+
+    actor = db.session.get(User, user_id) if user_id else None
     entry = ActivityLog(
+        user_role=actor.role if actor else None,
         user_id=user_id,
         admin_name=admin_name or "Unknown",
         action=action,
